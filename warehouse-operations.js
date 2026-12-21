@@ -6,7 +6,7 @@ const APP_ID = 'godown-pro-app';
 const WAREHOUSE_NAME = 'Shree Sidhi Vinayaka Warehouse';
 const WHATSAPP_NUMBER = '916376400119';
 let renderError = '';
-let fs = null, db = null, user = null, email = '', items = [], txs = [], challans = [], draft = [], tab = 'inward', ledgerItem = '', unsubs = [], renderError = '';
+let fs = null, db = null, user = null, email = '', items = [], txs = [], challans = [], draft = [], tab = 'inward', ledgerItem = '', unsubs = [];
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const norm = (v) => String(v || '').trim().toLowerCase();
