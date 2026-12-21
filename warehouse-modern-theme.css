@@ -1,0 +1,146 @@
+/* Modern theme enhancements + isolated A4 Print layout for Warehouse Operations */
+
+.wh-print-sheet {
+  background: #ffffff;
+  color: #111827;
+  width: 100%;
+  max-width: 794px;
+  margin: 0 auto;
+  padding: 28px 32px;
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(11, 37, 35, 0.12);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.wh-print-sheet .wh-sheet-head {
+  text-align: center;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #1f776f;
+}
+
+.wh-print-sheet h1 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #0b2523;
+}
+
+.wh-print-sheet .wh-sheet-sub {
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #374151;
+}
+
+.wh-print-sheet .wh-sheet-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 20px;
+  margin: 14px 0 16px;
+  font-size: 13.5px;
+}
+
+.wh-print-sheet table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.wh-print-sheet th,
+.wh-print-sheet td {
+  border: 1px solid #374151;
+  padding: 7px 9px;
+  text-align: left;
+  color: #111827;
+}
+
+.wh-print-sheet th {
+  background: #f3f6f5;
+  font-weight: 700;
+}
+
+.wh-print-sheet th.num,
+.wh-print-sheet td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.wh-print-sheet .wh-sheet-sign {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 64px;
+  padding-top: 8px;
+  font-weight: 600;
+}
+
+/* Optional Dark Theme toggled from Warehouse > Settings */
+:root[data-wh-theme="dark"] #appShell,
+:root[data-wh-theme="dark"] body {
+  background-color: #0f172a;
+  color: #e2e8f0;
+}
+
+:root[data-wh-theme="dark"] main .bg-white,
+:root[data-wh-theme="dark"] header.sticky {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+  color: #f1f5f9 !important;
+}
+
+:root[data-wh-theme="dark"] main .text-slate-900,
+:root[data-wh-theme="dark"] main .text-slate-800,
+:root[data-wh-theme="dark"] main .text-slate-700 {
+  color: #f1f5f9 !important;
+}
+
+:root[data-wh-theme="dark"] main input,
+:root[data-wh-theme="dark"] main select,
+:root[data-wh-theme="dark"] main textarea {
+  background-color: #0f172a !important;
+  border-color: #475569 !important;
+  color: #f8fafc !important;
+}
+
+:root[data-wh-theme="dark"] main thead tr {
+  background-color: #0f172a !important;
+}
+
+/* Clean A4 Printing */
+@page {
+  size: A4;
+  margin: 12mm;
+}
+
+@media print {
+  body.wh-printing #authScreen,
+  body.wh-printing #appShell,
+  body.wh-printing #toast,
+  body.wh-printing .no-print {
+    display: none !important;
+  }
+
+  body.wh-printing {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.wh-printing #whPrintOverlay {
+    position: static !important;
+    inset: auto !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    display: block !important;
+  }
+
+  body.wh-printing .wh-print-sheet {
+    max-width: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+  }
+}
