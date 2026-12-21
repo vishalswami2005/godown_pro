@@ -255,6 +255,7 @@ async function beginPasswordAuth(event) {
   let auth;
   let authModule;
   let mustSignOutOnFailure = false;
+  let needsRemoteUser = false;
   try {
     saveCloudConfigForAccount(email, firebaseConfig);
     ({ auth, authModule } = await getFirebaseServices(firebaseConfig));
@@ -287,12 +288,15 @@ async function beginPasswordAuth(event) {
         };
       } catch (error) {
         if (!existingLocal || !(await verifyLocalPassword(password, existingLocal))) throw error;
+        needsRemoteUser = true;
         continuation = () => runOriginalSubmit('login', email, password, name);
       }
     }
 
+    window.GODOWN_OTP_VERIFIED_EMAIL = null;
+    window.GODOWN_FIREBASE_AUTH = null;
     await postApi('/api/otp/send', { email, purpose: 'login' });
-    pendingAuth = { email, continuation, auth, authModule, mustSignOutOnFailure };
+    pendingAuth = { email, password, name, continuation, auth, authModule, mustSignOutOnFailure, needsRemoteUser };
     showOtpPanel('login', email, 'Enter the six-digit sign-in code sent to this email address.');
     byId('authOtpCode')?.focus();
   } catch (error) {
@@ -314,7 +318,20 @@ async function verifyLoginOtp() {
   try {
     await postApi('/api/otp/verify', { email: pendingAuth.email, otp });
     const flow = pendingAuth;
+    if (flow.needsRemoteUser && !flow.auth.currentUser) {
+      try {
+        await flow.authModule.signInWithEmailAndPassword(flow.auth, flow.email, flow.password);
+      } catch (error) {
+        if (!error || !['auth/user-not-found', 'auth/invalid-credential', 'auth/invalid-login-credentials'].includes(error.code)) throw error;
+        const created = await flow.authModule.createUserWithEmailAndPassword(flow.auth, flow.email, flow.password);
+        if (flow.name) await flow.authModule.updateProfile(created.user, { displayName: flow.name });
+      }
+    }
+    if (!flow.auth.currentUser) throw new Error('Could not establish the Firebase account after OTP verification.');
     pendingAuth = null;
+    window.GODOWN_OTP_VERIFIED_EMAIL = flow.email;
+    window.GODOWN_FIREBASE_AUTH = { auth: flow.auth, authModule: flow.authModule, email: flow.email };
+    window.dispatchEvent(new CustomEvent('godown:otp-verified', { detail: { email: flow.email } }));
     restoreAuthForm('login');
     await flow.continuation();
   } catch (error) {
@@ -475,4 +492,16 @@ if (typeof previousSubmit === 'function') {
   installAuthFlowUi();
 } else {
   console.error('Godown Pro local auth handler was not found. Check that this module is loaded after the main app script.');
+}
+
+const previousLogout = window.handleLogout;
+if (typeof previousLogout === 'function') {
+  window.handleLogout = async function (...args) {
+    const session = window.GODOWN_FIREBASE_AUTH;
+    window.GODOWN_FIREBASE_AUTH = null;
+    window.GODOWN_OTP_VERIFIED_EMAIL = null;
+    window.dispatchEvent(new Event('godown:logout'));
+    if (session && session.auth && session.authModule) await signOutPending(session.auth, session.authModule);
+    return previousLogout.apply(this, args);
+  };
 }
