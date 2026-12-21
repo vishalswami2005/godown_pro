@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Prepare Godown Pro index.html</title>
+  <title>Prepare Godown Pro index.html for OTP and modern theme</title>
   <style>
     body{font:16px system-ui,sans-serif;max-width:720px;margin:48px auto;padding:0 20px;color:#183f3c;background:#f3f6f5}
     main{background:white;border:1px solid #d9e4e1;border-radius:18px;padding:28px;box-shadow:0 12px 36px #0b252318}
@@ -13,7 +13,7 @@
 <body>
   <main>
     <h1>Prepare index.html for email OTP</h1>
-    <p>Select your existing Godown Pro <code>index.html</code>. This local tool inserts the visible “Forgot password?” button and loads <code>firebase-auth-bridge.js</code>. It keeps the rest of your page code and downloads a patched file named <code>index.html</code>.</p>
+    <p>Select your existing Godown Pro <code>index.html</code>. This local tool adds the visible “Forgot password?” button, loads the OTP and warehouse modules, applies the modern theme, and requires email/password sign-in after page reload. It preserves the rest of your page code and downloads a patched <code>index.html</code>.</p>
     <p>After downloading, move the new file into your Vercel project folder, replacing the old <code>index.html</code>. Keep a copy of the original first.</p>
     <input id="source" type="file" accept=".html,text/html">
     <button id="apply" type="button">Create patched index.html</button>
@@ -45,9 +45,23 @@
           html = html.slice(0, submitButton.index) + forgotButton + html.slice(submitButton.index);
         }
 
+        const sessionTag = '<script type="module" src="./force-login-each-load.js"><\/script>';
+        if (!/src=["']\.\/force-login-each-load\.js["']/i.test(html)) {
+          html = html.replace(/<\/head\s*>/i, sessionTag + '\n</head>');
+        }
+
+        const themeTag = '<link rel="stylesheet" href="./warehouse-modern-theme.css">';
+        if (!/href=["']\.\/warehouse-modern-theme\.css["']/i.test(html)) {
+          html = html.replace(/<\/head\s*>/i, themeTag + '\n</head>');
+        }
+
         const bridgeTag = '<script type="module" src="./firebase-auth-bridge.js"><\/script>';
         if (!/src=["']\.\/firebase-auth-bridge\.js["']/i.test(html)) {
           html = html.replace(/<\/body\s*>/i, bridgeTag + '\n</body>');
+        }
+        const warehouseTag = '<script type="module" src="./warehouse-operations.js"><\/script>';
+        if (!/src=["']\.\/warehouse-operations\.js["']/i.test(html)) {
+          html = html.replace(/<\/body\s*>/i, warehouseTag + '\n</body>');
         }
 
         const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
@@ -59,7 +73,7 @@
         link.click();
         link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
-        status.textContent = 'Done. The patched index.html was downloaded. Keep it beside firebase-auth-bridge.js and firebase-config.js.';
+        status.textContent = 'Done. The patched index.html was downloaded. Keep it beside force-login-each-load.js, firebase-auth-bridge.js, warehouse-operations.js, firebase-config.js, and warehouse-modern-theme.css.';
       } catch (error) {
         status.textContent = error.message || 'Could not prepare the page.';
       } finally {
