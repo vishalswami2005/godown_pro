@@ -24,10 +24,10 @@ function readWarehouseState() {
   }
 }
 
-export function buildUnifiedGodownData() {
-  const { inw, out } = readWarehouseState();
-  const itemMap = new Map();
-  const transactions = [];
+export function buildUnifiedGodownData(overrideData) {
+  const source = overrideData || readWarehouseState();
+  const inw = Array.isArray(source.inw) ? source.inw : [];
+  const out = Array.isArray(source.out) ? source.out : [];
 
   // 1. Process Material Inward -> Inventory + Transactions Log
   for (const entry of inw) {
@@ -127,8 +127,8 @@ export function buildUnifiedGodownData() {
   return { inventory, transactions, dashboardStats };
 }
 
-export function syncWarehouseToApp() {
-  const payload = buildUnifiedGodownData();
+export function syncWarehouseToApp(overrideData) {
+  const payload = buildUnifiedGodownData(overrideData);
 
   try {
     localStorage.setItem(INVENTORY_KEY, JSON.stringify(payload.inventory));
