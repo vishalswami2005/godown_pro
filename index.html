@@ -1,24 +1,34 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark" data-wh-theme="dark">
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#1f776f" />
+    <meta name="theme-color" content="#0a1528" />
     <meta name="robots" content="noindex,nofollow,noarchive" />
     <meta name="referrer" content="no-referrer" />
-    <title>Godown Pro - Warehouse Management</title>
+    <title>Godown Pro - Futuristic Warehouse ERP</title>
     <link rel="icon" href="data:," />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('godown:theme') || 'dark';
+                document.documentElement.setAttribute('data-theme', saved);
+                document.documentElement.setAttribute('data-wh-theme', saved);
+            } catch (e) { /* ignore */ }
+        })();
+    </script>
 
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         if (typeof tailwind !== 'undefined') {
             tailwind.config = { theme: { extend: {
-                fontFamily: { sans: ['Manrope', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'] },
-                colors: { indigo: { 50:'#eef9f6',100:'#d5f0e9',200:'#aae0d4',300:'#74cabb',400:'#43aea0',500:'#2a9488',600:'#1f776f',700:'#1c5f59',800:'#1a4c48',900:'#183f3c',950:'#0b2523' } }
+                fontFamily: { sans: ['Plus Jakarta Sans', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'] },
+                colors: { indigo: { 50:'#eef2ff',100:'#e0e7ff',200:'#c7d2fe',300:'#a5b4fc',400:'#818cf8',500:'#6366f1',600:'#4f46e5',700:'#4338ca',800:'#3730a3',900:'#312e81',950:'#1e1b4b' } }
             } } };
         }
         window.addEventListener('DOMContentLoaded', function () {
@@ -33,132 +43,44 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-
-    <style>
-        *, *::before, *::after { box-sizing: border-box; }
-        html, body {
-            margin: 0; padding: 0;
-            font-family: 'Manrope', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background-color: #f3f6f5; color: #1e293b; -webkit-font-smoothing: antialiased;
-        }
-        .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: #f1f5f9; }
-        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-        .modal-backdrop { backdrop-filter: blur(2px); }
-
-        /* ===== Godown Pro look: ink-green + paper, rounded 12/18px, soft depth ===== */
-        :root { --ink:#0b2523; --ink-2:#12332f; --brand:#1f776f; --brand-d:#1c5f59; --line:#e1e8e6; --paper:#f3f6f5; --muted:#5f716d; }
-        #appShell { background: var(--paper); }
-        #sidebar { background: var(--ink); border-right: 1px solid rgba(255,255,255,.04); }
-        #sidebar nav button { border-radius: 12px; }
-        #sidebar nav button:not(.bg-indigo-600):hover { background: rgba(255,255,255,.06); color: #fff; }
-        header.sticky { background: rgba(255,255,255,.74); backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4); border-bottom-color: var(--line); }
-        main .bg-white.rounded-xl, main .bg-white.rounded-2xl { border-radius: 18px; border-color: var(--line); box-shadow: 0 1px 2px rgba(11,37,35,.04), 0 10px 28px -16px rgba(11,37,35,.18); }
-        main thead tr { background: #f5f8f7; }
-        main .uppercase { text-transform: none; letter-spacing: 0; }
-        main .tracking-wider { letter-spacing: 0; }
-        [id^="kpi"] { font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
-        input, select, textarea { border-color: #cfd9d6; }
-        input:focus, select:focus, textarea:focus { border-color: var(--brand); }
-        button, [role="button"] { -webkit-tap-highlight-color: transparent; }
-        button:not(:disabled):active { transform: translateY(1px); }
-        :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-        [id$="Modal"]:not(.hidden) > div { animation: gpPop .18s ease-out; }
-        main > section:not(.hidden) { animation: gpView .16s ease-out; }
-        @keyframes gpPop { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
-        @keyframes gpView { from { opacity: 0; } to { opacity: 1; } }
-
-        /* ===== Login screen (own CSS so it still looks right if Tailwind cannot load) ===== */
-        .auth-wrap { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: 1fr; background: var(--paper); }
-        .auth-brand { position: relative; background: var(--ink); color: #e8f3f0; padding: 22px 20px 26px; display: flex; flex-direction: column; gap: 18px; overflow: hidden;
-            background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 71px, rgba(255,255,255,.055) 71px, rgba(255,255,255,.055) 72px); }
-        .auth-brand-top { display: flex; align-items: center; gap: 10px; }
-        .auth-logo { width: 38px; height: 38px; border-radius: 11px; background: #2a9488; color: #fff; display: inline-flex; align-items: center; justify-content: center; }
-        .auth-logo svg { width: 22px; height: 22px; }
-        .auth-logo-name { font-weight: 800; font-size: 17px; letter-spacing: -.01em; color: #fff; }
-        .auth-headline { margin: 0; font-weight: 800; font-size: 28px; line-height: 1.08; letter-spacing: -.03em; color: #fff; max-width: 15em; }
-        .auth-lede { margin: 12px 0 0; font-size: 15px; line-height: 1.6; color: #a9c4be; max-width: 34em; display: none; }
-        .ledger, .auth-points { display: none; list-style: none; margin: 0; padding: 0; }
-        .ledger { margin-top: 26px; max-width: 30em; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); border-radius: 18px; padding: 6px 18px; }
-        .ledger li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 13px 0; border-bottom: 1px solid rgba(255,255,255,.08); font-size: 14px; }
-        .ledger li:last-of-type { border-bottom: 0; }
-        .ledger .qty { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
-        .ledger .in { color: #6fe0b9; } .ledger .out { color: #ffc27a; }
-        .ledger .cap { display: block; font-size: 12px; color: #8fb0a9; padding: 10px 0 12px; border-bottom: 0; }
-        .auth-points li { position: relative; padding-left: 22px; font-size: 14px; color: #c5dad5; line-height: 1.5; }
-        .auth-points li + li { margin-top: 8px; }
-        .auth-points li::before { content: ""; position: absolute; left: 2px; top: .5em; width: 8px; height: 8px; border-radius: 3px; background: #43aea0; }
-        .auth-panel { display: flex; align-items: flex-start; justify-content: center; padding: 22px 16px 36px; }
-        .auth-card { width: 100%; max-width: 440px; }
-        .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: #e6edeb; border-radius: 14px; }
-        .auth-tab { border: 0; background: transparent; padding: 10px 8px; font: inherit; font-size: 14px; font-weight: 700; color: var(--muted); border-radius: 11px; cursor: pointer; transition: background .15s, color .15s, box-shadow .15s; }
-        .auth-tab:hover { color: var(--ink); }
-        .auth-tab.is-active { background: #fff; color: var(--brand-d); box-shadow: 0 1px 3px rgba(11,37,35,.14); }
-        .auth-card h2 { margin: 26px 0 4px; font-size: 26px; font-weight: 800; letter-spacing: -.025em; color: var(--ink); }
-        .auth-sub { margin: 0 0 20px; font-size: 14px; color: var(--muted); }
-        .auth-error { margin-bottom: 14px; padding: 11px 13px; border-radius: 12px; background: #fff1f2; border: 1px solid #fecdd3; color: #be123c; font-size: 13px; font-weight: 600; }
-        .field { margin-bottom: 14px; }
-        .field label { display: block; font-size: 13px; font-weight: 700; color: #2c4440; margin-bottom: 6px; }
-        .field input { width: 100%; padding: 12px 14px; font: inherit; font-size: 15px; color: var(--ink); background: #fff; border: 1px solid #cfd9d6; border-radius: 12px; outline: none; transition: border-color .15s, box-shadow .15s; }
-        .field input::placeholder { color: #93a5a1; }
-        .field input:focus { border-color: var(--brand); box-shadow: 0 0 0 4px rgba(31,119,111,.15); }
-        .pw { position: relative; }
-        .pw input { padding-right: 66px; }
-        .pw-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; color: var(--brand-d); font: inherit; font-size: 13px; font-weight: 700; padding: 8px 10px; border-radius: 9px; cursor: pointer; }
-        .pw-toggle:hover { background: #e9f4f1; }
-        .pw-meter { display: flex; gap: 4px; margin-top: 8px; }
-        .pw-meter i { flex: 1; height: 4px; border-radius: 4px; background: #dbe5e2; transition: background .2s; }
-        .pw-meter i.on.s1 { background: #e11d48; } .pw-meter i.on.s2 { background: #f59e0b; } .pw-meter i.on.s3 { background: #2a9488; } .pw-meter i.on.s4 { background: #15803d; }
-        .pw-note { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); min-height: 1.2em; }
-        .pw-note.bad { color: #be123c; } .pw-note.good { color: #15803d; }
-        .auth-hint { margin: 2px 0 16px; padding: 11px 13px; border-radius: 12px; background: #ecf7f4; border: 1px solid #cfe9e2; color: #1c5f59; font-size: 13px; line-height: 1.5; }
-        .btn-primary { width: 100%; padding: 13px 16px; border: 0; border-radius: 12px; background: var(--brand); color: #fff; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; box-shadow: 0 6px 16px -8px rgba(31,119,111,.8); transition: background .15s; }
-        .btn-primary:hover { background: var(--brand-d); }
-        .btn-primary:disabled { opacity: .65; cursor: wait; }
-        .auth-or { display: flex; align-items: center; gap: 12px; margin: 18px 0; color: #8aa09b; font-size: 13px; }
-        .auth-or::before, .auth-or::after { content: ""; flex: 1; height: 1px; background: #dbe5e2; }
-        .btn-ghost { width: 100%; padding: 12px 16px; border: 1px solid #cfd9d6; border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: background .15s; }
-        .btn-ghost:hover { background: #f3f8f6; }
-        .btn-ghost svg { width: 16px; height: 16px; color: var(--brand); }
-        .auth-foot { margin: 16px 0 0; font-size: 12.5px; line-height: 1.6; color: #7a8d89; text-align: center; }
-        @media (min-width: 600px) { .auth-brand { padding: 28px 32px 30px; } .auth-headline { font-size: 34px; } .auth-lede { display: block; } .auth-panel { padding: 36px 24px 48px; } }
-        @media (min-width: 1024px) {
-            .auth-wrap { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); }
-            .auth-brand { padding: 44px 56px; justify-content: space-between; gap: 30px; }
-            .auth-headline { font-size: 46px; }
-            .ledger, .auth-points { display: block; }
-            .auth-panel { align-items: center; padding: 48px 56px; }
-        }
-        @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
-        @media print { .no-print { display: none !important; } main { margin: 0 !important; padding: 0 !important; } }
-    </style>
-    <link rel="stylesheet" href="./warehouse-modern-theme.css">
+    <link rel="stylesheet" href="./warehouse-modern-theme.css" />
 </head>
-<body class="text-slate-800 antialiased overflow-x-hidden selection:bg-indigo-100 selection:text-indigo-900">
+<body class="antialiased overflow-x-hidden selection:bg-cyan-400/30 selection:text-white">
+
+    <!-- Floating Ambient Arctic Gradient + Ice Particle Canvas -->
+    <div class="gp-ambient no-print" aria-hidden="true">
+        <div class="gp-orb gp-orb-1"></div>
+        <div class="gp-orb gp-orb-2"></div>
+        <div class="gp-orb gp-orb-3"></div>
+        <canvas id="gpFrostCanvas"></canvas>
+    </div>
 
     <!-- ==================== AUTH SCREEN ==================== -->
     <div id="authScreen" class="auth-wrap">
         <section class="auth-brand">
             <div class="auth-brand-top">
-                <span class="auth-logo"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg></span>
-                <span class="auth-logo-name">Godown Pro</span>
+                <span class="auth-logo">
+                    <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+                </span>
+                <div>
+                    <span class="auth-logo-name block">Godown Pro</span>
+                    <span class="text-[11px] font-semibold tracking-wide text-cyan-300/90">ARCTIC CLOUD WAREHOUSE OS</span>
+                </div>
             </div>
             <div>
                 <h1 class="auth-headline">Know what is in your godown, down to the last bag.</h1>
-                <p class="auth-lede">Record stock in and out, see what is running low, and keep a backup that works with or without internet.</p>
+                <p class="auth-lede">Record stock in and out, monitor live inventory analytics, and keep an offline-first cloud backup across all devices.</p>
                 <ul class="ledger" aria-label="Example ledger entries">
                     <li><span>Basmati rice, 25 kg</span><span class="qty in">+120 bags</span></li>
                     <li><span>Mustard oil, 15 L tin</span><span class="qty out">&minus;18 tins</span></li>
                     <li><span>OPC cement, 50 kg</span><span class="qty out">&minus;40 bags</span></li>
-                    <li class="cap">Example entries</li>
+                    <li class="cap">Live frosted ledger preview</li>
                 </ul>
             </div>
             <ul class="auth-points">
-                <li>Works offline and saves on your device first</li>
-                <li>Live cloud backup when you connect Firebase</li>
-                <li>Stock reports as PDF and Excel</li>
+                <li>Works offline and saves on your device first via IndexedDB</li>
+                <li>Real-time cloud sync when connected with Firebase + Email OTP</li>
+                <li>Instant stock reports as PDF and Excel (.xlsx)</li>
             </ul>
         </section>
 
@@ -203,15 +125,15 @@
                     </div>
                     <p id="signupHint" class="auth-hint hidden">After you create the account, your browser will offer to save this password. Choose <b>Save</b> to keep it in Google Password Manager.</p>
 
-                    <button type="button" id="authForgotPassword" class="w-full text-right text-xs font-semibold text-emerald-700 hover:text-emerald-800 py-1">Forgot password?</button>
+                    <button type="button" id="authForgotPassword" class="w-full text-right text-xs font-semibold py-1 mb-2">Forgot password?</button>
                     <button type="submit" id="authSubmitBtn" class="btn-primary">Sign in</button>
 
                     <div class="auth-or"><span>or</span></div>
                     <button type="button" onclick="handleQuickDemoLogin()" class="btn-ghost">
-                        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+                        <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
                         Try the demo godown
                     </button>
-                    <p class="auth-foot">Your data is saved on this device first and works offline. Connect cloud backup from the Backup page to share it between your phone and laptop.</p>
+                    <p class="auth-foot">Saved on this device first and works offline. Connect cloud backup to sync between phone and laptop.</p>
                 </form>
             </div>
         </section>
@@ -219,92 +141,119 @@
 
     <!-- ==================== APP SHELL ==================== -->
     <div id="appShell" class="hidden min-h-screen flex">
-        <div id="sidebarOverlay" onclick="toggleSidebar(false)" class="fixed inset-0 z-40 bg-slate-900/50 hidden lg:hidden no-print"></div>
+        <div id="sidebarOverlay" onclick="toggleSidebar(false)" class="fixed inset-0 z-40 bg-slate-950/65 backdrop-blur-sm hidden lg:hidden no-print"></div>
 
-        <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-slate-900 text-slate-200 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shrink-0 no-print">
-            <div class="h-16 px-5 flex items-center justify-between border-b border-slate-800">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
+        <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen text-slate-200 flex flex-col transform -translate-x-full lg:translate-x-0 shrink-0 no-print">
+            <div class="gp-sidebar-header h-16 px-4 flex items-center justify-between border-b border-slate-800">
+                <div class="gp-brand-wrap flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 via-blue-500 to-violet-600 text-white flex items-center justify-center shadow-lg shadow-cyan-500/30 shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
                     </div>
-                    <div>
-                        <div class="font-bold text-white text-sm leading-tight">Godown Pro</div>
-                        <div class="text-[11px] text-slate-400">Warehouse ERP</div>
+                    <div class="gp-brand-text min-w-0">
+                        <div class="font-bold text-white text-sm leading-tight truncate">Godown Pro</div>
+                        <div class="text-[11px] text-cyan-300/85 font-medium truncate">Warehouse ERP</div>
                     </div>
                 </div>
-                <button type="button" onclick="toggleSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800" aria-label="Close menu">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                <button type="button" id="sidebarCollapseBtn" onclick="toggleSidebarCollapse()" class="hidden lg:inline-flex p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition" title="Collapse / Expand sidebar" aria-label="Collapse sidebar">
+                    <svg class="w-4 h-4 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg>
+                </button>
+                <button type="button" onclick="toggleSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10" aria-label="Close menu">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                 </button>
             </div>
 
-            <nav class="flex-1 p-3 space-y-1 overflow-y-auto" aria-label="Main navigation">
-                <button type="button" onclick="switchView('dashboard')" id="nav-dashboard" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
-                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>
+            <nav class="flex-1 p-3 space-y-1.5 overflow-y-auto" aria-label="Main navigation">
+                <button type="button" onclick="switchView('dashboard')" id="nav-dashboard" title="Dashboard" class="w-full flex items-center gap-3 px-3.5 py-2.5 text-sm font-medium">
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
                     <span>Dashboard</span>
                 </button>
-                <button type="button" onclick="switchView('inventory')" id="nav-inventory" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
-                    <span class="flex items-center gap-3">
-                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" /></svg>
+                <button type="button" onclick="switchView('inventory')" id="nav-inventory" title="Inventory" class="w-full flex items-center justify-between px-3.5 py-2.5 text-sm font-medium">
+                    <span class="gp-icon-wrap flex items-center gap-3">
+                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="m7.5 4.27 9 5.15"/></svg>
                         <span>Inventory</span>
                     </span>
-                    <span id="sidebarLowBadge" class="hidden px-2 py-0.5 text-[11px] font-bold rounded-full bg-amber-500 text-white">0</span>
+                    <span id="sidebarLowBadge" class="hidden px-2 py-0.5 text-[11px] font-bold rounded-full bg-amber-500 text-white shadow shadow-amber-500/40">0</span>
                 </button>
-                <button type="button" onclick="switchView('transactions')" id="nav-transactions" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
-                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" /></svg>
+                <button type="button" onclick="switchView('transactions')" id="nav-transactions" title="Transactions Log" class="w-full flex items-center gap-3 px-3.5 py-2.5 text-sm font-medium">
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
                     <span>Transactions Log</span>
                 </button>
-                <button type="button" onclick="switchView('reports')" id="nav-reports" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
-                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" /></svg>
+                <button type="button" onclick="switchView('reports')" id="nav-reports" title="Backup & Sync" class="w-full flex items-center gap-3 px-3.5 py-2.5 text-sm font-medium">
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m8 17 4 4 4-4"/></svg>
                     <span>Backup &amp; Sync</span>
                 </button>
             </nav>
 
-            <div class="p-4 border-t border-slate-800 space-y-3">
-                <div class="flex items-center gap-2.5">
-                    <div id="userAvatar" class="w-9 h-9 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 flex items-center justify-center font-bold text-sm shrink-0">G</div>
-                    <div class="min-w-0">
+            <div class="p-3.5 border-t border-slate-800 space-y-3">
+                <div class="gp-user-row flex items-center gap-2.5 px-1">
+                    <div id="userAvatar" class="w-9 h-9 rounded-full bg-gradient-to-br from-cyan-400/30 to-violet-500/30 text-cyan-200 border border-cyan-300/40 flex items-center justify-center font-bold text-sm shrink-0 shadow shadow-cyan-500/20">G</div>
+                    <div class="gp-user-meta min-w-0">
                         <div id="sidebarUserName" class="text-xs font-semibold text-white truncate">Godown Manager</div>
                         <div id="sidebarUserEmail" class="text-[11px] text-slate-400 truncate">demo@gmail.com</div>
                     </div>
                 </div>
-                <button type="button" onclick="handleLogout()" class="w-full py-2 px-3 rounded-xl text-xs font-semibold text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition flex items-center justify-center gap-2">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
-                    Logout
+                <button type="button" onclick="handleLogout()" title="Logout" class="w-full py-2 px-3 rounded-xl text-xs font-semibold text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 transition flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+                    <span class="gp-logout-text">Logout</span>
                 </button>
             </div>
         </aside>
 
         <div class="flex-1 flex flex-col min-w-0">
-            <header class="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-3 no-print">
+            <header class="sticky top-0 z-30 h-16 px-4 sm:px-6 flex items-center justify-between gap-3 no-print">
                 <div class="flex items-center gap-3 min-w-0">
-                    <button type="button" onclick="toggleSidebar(true)" class="lg:hidden p-2 -ml-2 rounded-xl text-slate-600 hover:bg-slate-100" aria-label="Open menu">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
+                    <button type="button" onclick="toggleSidebar(true)" class="lg:hidden p-2 -ml-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/10" aria-label="Open menu">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
                     </button>
-                    <h1 id="pageTitle" class="text-base sm:text-lg font-bold text-slate-900 truncate">Dashboard Overview</h1>
+                    <h1 id="pageTitle" class="text-base sm:text-lg font-extrabold text-slate-900 truncate tracking-tight">Dashboard Overview</h1>
                 </div>
 
-                <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
                     <button type="button" id="syncStatusPill" onclick="switchView('reports')" title="Backup & sync status" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
                         <span id="syncDot" class="w-2 h-2 rounded-full bg-blue-500"></span>
-                        <span id="syncStatusText" class="hidden sm:inline">Starting…</span>
+                        <span id="syncStatusText" class="hidden md:inline">Starting…</span>
                     </button>
 
-                    <button type="button" onclick="downloadExcelWorkbook()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition">
-                        <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
-                        <span class="hidden sm:inline">Excel Sheet</span>
+                    <!-- Theme Switcher -->
+                    <button type="button" id="themeToggleBtn" onclick="toggleAppTheme()" title="Switch Dark / Light Glass Theme" aria-label="Switch Theme" class="p-2 rounded-xl text-slate-700 bg-slate-100 hover:bg-white/20 border border-white/10 transition">
+                        <svg id="themeIconSun" class="w-4 h-4 hidden text-amber-300" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+                        <svg id="themeIconMoon" class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
                     </button>
-                    <button type="button" onclick="downloadStockPdf()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition">
-                        <svg class="w-4 h-4 text-rose-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
-                        <span class="hidden sm:inline">PDF Report</span>
+
+                    <!-- Notification Center -->
+                    <div class="relative">
+                        <button type="button" id="notifBtn" onclick="toggleNotifPanel()" title="Notifications & Alerts" aria-label="Notifications" class="relative p-2 rounded-xl text-slate-700 bg-slate-100 hover:bg-white/20 border border-white/10 transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+                            <span id="notifBadge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-gradient-to-r from-rose-500 to-amber-500 text-white text-[10px] font-extrabold items-center justify-center shadow-lg">0</span>
+                        </button>
+                        <div id="notifDropdown" class="gp-popover hidden absolute right-0 mt-2.5 w-80 sm:w-96 rounded-2xl overflow-hidden z-50">
+                            <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between">
+                                <div>
+                                    <div class="text-sm font-bold text-slate-900">System Alerts</div>
+                                    <div class="text-[11px] text-slate-500">Live stock &amp; sync notifications</div>
+                                </div>
+                                <button type="button" onclick="closeNotifPanel()" class="text-xs font-semibold text-cyan-400 hover:underline">Close</button>
+                            </div>
+                            <div id="notifList" class="p-3 space-y-2 max-h-80 overflow-y-auto"></div>
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="downloadExcelWorkbook()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-500/20 border border-emerald-200 transition">
+                        <svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 3v18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/></svg>
+                        <span class="hidden sm:inline">Excel</span>
                     </button>
-                    <button type="button" onclick="openItemModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
+                    <button type="button" onclick="downloadStockPdf()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-white/20 border border-slate-200 transition">
+                        <svg class="w-4 h-4 text-rose-400" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg>
+                        <span class="hidden sm:inline">PDF</span>
+                    </button>
+                    <button type="button" onclick="openItemModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
                         <span>Add Item</span>
                     </button>
                 </div>
             </header>
 
-            <div id="offlineBanner" class="hidden bg-amber-50 border-b border-amber-200 text-amber-800 text-xs font-medium px-4 py-2 text-center no-print">
+            <div id="offlineBanner" class="hidden bg-amber-500/15 border-b border-amber-400/30 text-amber-300 text-xs font-medium px-4 py-2 text-center no-print">
                 You are offline. Everything you enter is saved on this device and will upload automatically when you are back online.
             </div>
 
@@ -312,73 +261,118 @@
 
                 <!-- ============ 1. DASHBOARD ============ -->
                 <section id="view-dashboard" class="space-y-5 sm:space-y-6">
-                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                        <div class="bg-white rounded-xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500">Total Items</span>
-                                <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                                    <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
-                                </span>
+                    <div id="gpFrostBanner" class="gp-frost-banner p-4 sm:p-5">
+                        <canvas id="gpRinkCanvas" aria-hidden="true"></canvas>
+                        <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-[11px] font-bold bg-cyan-400/15 text-cyan-300 border border-cyan-300/30 mb-1.5">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-cyan-300 animate-pulse"></span>
+                                    GODOWN COMMAND CENTER
+                                </div>
+                                <h2 class="text-base sm:text-xl font-extrabold text-slate-900 tracking-tight">Live Warehouse Telemetry &amp; Inventory Control</h2>
+                                <p class="text-xs text-slate-500 mt-0.5">Real-time inward, outward, and valuation insights with automatic local + cloud persistence.</p>
                             </div>
-                            <div id="kpiTotalItems" class="text-xl sm:text-2xl font-bold text-slate-900 mt-2">0</div>
-                            <div class="text-[11px] sm:text-xs text-slate-500 mt-1">Active SKUs</div>
+                            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                                <button type="button" onclick="openItemModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 transition">+ New Stock Item</button>
+                                <button type="button" onclick="if(document.getElementById('nav-warehouse')) switchView('warehouse'); else switchView('inventory');" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-white/25 border border-white/15 transition">Quick Dispatch</button>
+                            </div>
                         </div>
-                        <div class="bg-white rounded-xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+                    </div>
+
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+                        <div class="gp-kpi-card bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
                             <div class="flex items-center justify-between gap-2">
-                                <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500">Stock Units</span>
-                                <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                                    <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" /></svg>
+                                <span class="text-xs font-semibold text-slate-500">Total Items</span>
+                                <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400/20 to-blue-500/30 text-cyan-300 border border-cyan-400/30 flex items-center justify-center shrink-0">
+                                    <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
                                 </span>
                             </div>
-                            <div id="kpiTotalUnits" class="text-xl sm:text-2xl font-bold text-slate-900 mt-2">0</div>
+                            <div id="kpiTotalItems" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">0</div>
+                            <div class="text-[11px] sm:text-xs text-slate-500 mt-1">Active warehouse SKUs</div>
+                        </div>
+
+                        <div class="gp-kpi-card bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-semibold text-slate-500">Stock Units</span>
+                                <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-400/20 to-indigo-500/30 text-blue-300 border border-blue-400/30 flex items-center justify-center shrink-0">
+                                    <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>
+                                </span>
+                            </div>
+                            <div id="kpiTotalUnits" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">0</div>
                             <div class="text-[11px] sm:text-xs text-slate-500 mt-1">Bags, kg, tins &amp; boxes</div>
                         </div>
-                        <div class="bg-white rounded-xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+
+                        <div class="gp-kpi-card bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
                             <div class="flex items-center justify-between gap-2">
-                                <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500">Low Stock</span>
-                                <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                                    <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                                <span class="text-xs font-semibold text-slate-500">Low Stock</span>
+                                <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500/20 to-orange-500/30 text-amber-300 border border-amber-400/30 flex items-center justify-center shrink-0">
+                                    <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
                                 </span>
                             </div>
-                            <div id="kpiLowStock" class="text-xl sm:text-2xl font-bold text-amber-600 mt-2">0</div>
-                            <div class="text-[11px] sm:text-xs text-slate-500 mt-1">Need restock</div>
+                            <div id="kpiLowStock" class="text-2xl sm:text-3xl font-extrabold text-amber-400 mt-2">0</div>
+                            <div class="text-[11px] sm:text-xs text-slate-500 mt-1">Items need restock</div>
                         </div>
-                        <div class="bg-white rounded-xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+
+                        <div class="gp-kpi-card bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
                             <div class="flex items-center justify-between gap-2">
-                                <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500">Total Value</span>
-                                <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                                    <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                <span class="text-xs font-semibold text-slate-500">Total Value</span>
+                                <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-500/20 to-fuchsia-500/30 text-violet-300 border border-violet-400/30 flex items-center justify-center shrink-0">
+                                    <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6 3h12"/><path d="M6 8h12"/><path d="m6 13 8.5 8"/><path d="M6 13h3"/><path d="M9 13c6.667 0 6.667-10 0-10"/></svg>
                                 </span>
                             </div>
-                            <div id="kpiTotalValue" class="text-lg sm:text-2xl font-bold text-slate-900 mt-2 truncate">₹0</div>
+                            <div id="kpiTotalValue" class="text-xl sm:text-3xl font-extrabold text-slate-900 mt-2 truncate">₹0</div>
                             <div class="text-[11px] sm:text-xs text-slate-500 mt-1">Godown valuation</div>
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6">
-                        <div class="bg-white rounded-xl border border-slate-200/80 shadow-sm flex flex-col">
+                        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-col">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                                <div>
+                                    <h2 class="font-bold text-slate-900 text-sm sm:text-base">Stock Flow Analytics</h2>
+                                    <p class="text-xs text-slate-500">Recent Stock IN vs Stock OUT volume</p>
+                                </div>
+                                <div class="flex items-center gap-3 text-xs font-semibold">
+                                    <span class="inline-flex items-center gap-1.5 text-cyan-300"><span class="w-2.5 h-2.5 rounded-full bg-gradient-to-r from-cyan-400 to-blue-500"></span>Stock IN</span>
+                                    <span class="inline-flex items-center gap-1.5 text-violet-300"><span class="w-2.5 h-2.5 rounded-full bg-gradient-to-r from-violet-400 to-fuchsia-500"></span>Stock OUT</span>
+                                </div>
+                            </div>
+                            <div id="dashboardFlowChart" class="flex-1 min-h-[210px] flex items-center justify-center"></div>
+                        </div>
+
+                        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-col">
+                            <div class="mb-3">
+                                <h2 class="font-bold text-slate-900 text-sm sm:text-base">Inventory Health</h2>
+                                <p class="text-xs text-slate-500">Live SKU availability split</p>
+                            </div>
+                            <div id="dashboardHealthChart" class="flex-1 flex flex-col justify-center"></div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6">
+                        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm flex flex-col">
                             <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
                                 <div>
-                                    <h2 class="font-semibold text-slate-900 text-sm">Low Stock Alerts</h2>
+                                    <h2 class="font-bold text-slate-900 text-sm">Low Stock Alerts</h2>
                                     <p class="text-xs text-slate-500">Items needing immediate restock</p>
                                 </div>
-                                <button type="button" onclick="switchView('inventory')" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700 py-1 px-2">View All</button>
+                                <button type="button" onclick="switchView('inventory')" class="text-xs font-semibold text-indigo-600 hover:underline py-1 px-2">View All</button>
                             </div>
                             <div id="dashboardLowStockList" class="p-4 space-y-2.5 flex-1"></div>
                         </div>
 
-                        <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
+                        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
                             <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
                                 <div>
-                                    <h2 class="font-semibold text-slate-900 text-sm">Recent Stock Movements</h2>
+                                    <h2 class="font-bold text-slate-900 text-sm">Recent Stock Movements</h2>
                                     <p class="text-xs text-slate-500">Latest inward &amp; outward entries</p>
                                 </div>
-                                <button type="button" onclick="switchView('transactions')" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700 py-1 px-2">Full Log</button>
+                                <button type="button" onclick="switchView('transactions')" class="text-xs font-semibold text-indigo-600 hover:underline py-1 px-2">Full Log</button>
                             </div>
                             <div class="hidden md:block overflow-x-auto flex-1">
                                 <table class="w-full text-left border-collapse">
                                     <thead>
-                                        <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                                        <tr class="bg-slate-50 text-slate-500 text-xs border-b border-slate-200">
                                             <th class="py-3 px-4 font-semibold">Date &amp; Time</th>
                                             <th class="py-3 px-4 font-semibold">Item</th>
                                             <th class="py-3 px-4 font-semibold">Type</th>
@@ -396,20 +390,20 @@
 
                 <!-- ============ 2. INVENTORY ============ -->
                 <section id="view-inventory" class="hidden space-y-4 sm:space-y-5">
-                    <div class="bg-white rounded-xl p-3.5 sm:p-4 border border-slate-200/80 shadow-sm flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+                    <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200/80 shadow-sm flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
                         <div class="flex flex-col sm:flex-row gap-2.5 sm:gap-3 flex-1">
                             <div class="relative flex-1 max-w-md">
-                                <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                                <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
                                 <label for="invSearch" class="sr-only">Search inventory</label>
-                                <input id="invSearch" type="text" oninput="debouncedRenderInventory()" placeholder="Search SKU, item name, or location..." class="w-full pl-10 pr-4 py-2.5 sm:py-2 text-base sm:text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+                                <input id="invSearch" type="text" oninput="debouncedRenderInventory()" placeholder="Search SKU, item name, or location..." class="w-full pl-10 pr-4 py-2.5 sm:py-2 text-base sm:text-sm border border-slate-300 rounded-xl outline-none" />
                             </div>
                             <div class="grid grid-cols-2 sm:flex gap-2.5">
                                 <label for="invCategoryFilter" class="sr-only">Filter by category</label>
-                                <select id="invCategoryFilter" onchange="resetInvPageAndRender()" class="px-3 py-2.5 sm:py-2 text-sm border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                                <select id="invCategoryFilter" onchange="resetInvPageAndRender()" class="px-3 py-2.5 sm:py-2 text-sm border border-slate-300 rounded-xl outline-none">
                                     <option value="ALL">All Categories</option>
                                 </select>
                                 <label for="invStatusFilter" class="sr-only">Filter by status</label>
-                                <select id="invStatusFilter" onchange="resetInvPageAndRender()" class="px-3 py-2.5 sm:py-2 text-sm border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                                <select id="invStatusFilter" onchange="resetInvPageAndRender()" class="px-3 py-2.5 sm:py-2 text-sm border border-slate-300 rounded-xl outline-none">
                                     <option value="ALL">All Status</option>
                                     <option value="IN_STOCK">In Stock</option>
                                     <option value="LOW_STOCK">Low Stock</option>
@@ -417,17 +411,17 @@
                                 </select>
                             </div>
                         </div>
-                        <button type="button" onclick="openItemModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition shrink-0">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
+                        <button type="button" onclick="openItemModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 transition shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
                             Add New Item
                         </button>
                     </div>
 
-                    <div class="hidden md:block bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div class="hidden md:block bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
                         <div class="overflow-x-auto">
                             <table class="w-full text-left border-collapse">
                                 <thead>
-                                    <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                                    <tr class="bg-slate-50 text-slate-500 text-xs border-b border-slate-200">
                                         <th class="py-3.5 px-4 font-semibold">SKU</th>
                                         <th class="py-3.5 px-4 font-semibold">Item Name</th>
                                         <th class="py-3.5 px-4 font-semibold">Category</th>
@@ -445,31 +439,31 @@
                     </div>
                     <div id="inventoryMobileCards" class="md:hidden space-y-3"></div>
                     <div id="invLoadMoreWrap" class="hidden text-center pt-2">
-                        <button type="button" onclick="loadMoreInventory()" class="px-5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 shadow-sm">Load More Items</button>
+                        <button type="button" onclick="loadMoreInventory()" class="px-5 py-2 rounded-xl text-xs font-semibold bg-slate-100 border border-slate-300 text-slate-700 hover:bg-white/20 shadow-sm">Load More Items</button>
                     </div>
                 </section>
 
                 <!-- ============ 3. TRANSACTIONS ============ -->
                 <section id="view-transactions" class="hidden space-y-4 sm:space-y-5">
-                    <div class="bg-white rounded-xl p-4 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
-                            <h2 class="font-semibold text-slate-900">Stock Movement History</h2>
+                            <h2 class="font-bold text-slate-900">Stock Movement History</h2>
                             <p class="text-xs text-slate-500">Complete audit log of all inward and outward entries</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
                             <button type="button" onclick="setTxFilter('ALL')" id="txFilter-ALL" class="tx-filter-btn px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold transition">All</button>
                             <button type="button" onclick="setTxFilter('IN')" id="txFilter-IN" class="tx-filter-btn px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold transition">Stock IN</button>
                             <button type="button" onclick="setTxFilter('OUT')" id="txFilter-OUT" class="tx-filter-btn px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold transition">Stock OUT</button>
-                            <button type="button" onclick="downloadTransactionsPdf()" class="inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition">Ledger PDF</button>
-                            <button type="button" onclick="downloadExcelWorkbook()" class="inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition">Excel (.xlsx)</button>
+                            <button type="button" onclick="downloadTransactionsPdf()" class="inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold text-white bg-indigo-600 transition">Ledger PDF</button>
+                            <button type="button" onclick="downloadExcelWorkbook()" class="inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-emerald-500 to-teal-600 shadow-sm transition">Excel (.xlsx)</button>
                         </div>
                     </div>
 
-                    <div class="hidden md:block bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div class="hidden md:block bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
                         <div class="overflow-x-auto">
                             <table class="w-full text-left border-collapse">
                                 <thead>
-                                    <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                                    <tr class="bg-slate-50 text-slate-500 text-xs border-b border-slate-200">
                                         <th class="py-3.5 px-4 font-semibold">Date &amp; Time</th>
                                         <th class="py-3.5 px-4 font-semibold">SKU</th>
                                         <th class="py-3.5 px-4 font-semibold">Item Name</th>
@@ -485,7 +479,7 @@
                     </div>
                     <div id="fullTxMobileCards" class="md:hidden space-y-2.5"></div>
                     <div id="txLoadMoreWrap" class="hidden text-center pt-2">
-                        <button type="button" onclick="loadMoreTx()" class="px-5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 shadow-sm">Load More Transactions</button>
+                        <button type="button" onclick="loadMoreTx()" class="px-5 py-2 rounded-xl text-xs font-semibold bg-slate-100 border border-slate-300 text-slate-700 hover:bg-white/20 shadow-sm">Load More Transactions</button>
                     </div>
                 </section>
 
@@ -497,8 +491,8 @@
                         <!-- Gmail / file backup -->
                         <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm space-y-4">
                             <div class="flex items-center gap-3">
-                                <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
+                                <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-500 flex items-center justify-center shrink-0">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
                                 </div>
                                 <div>
                                     <h2 class="font-bold text-slate-900 text-base">Gmail &amp; File Backup</h2>
@@ -508,20 +502,20 @@
 
                             <div>
                                 <label for="backupGmailInput" class="block text-xs font-semibold text-slate-600 mb-1.5">Target Gmail Address</label>
-                                <input id="backupGmailInput" type="email" placeholder="yourname@gmail.com" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+                                <input id="backupGmailInput" type="email" placeholder="yourname@gmail.com" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl outline-none" />
                             </div>
 
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                <button type="button" onclick="sendBackupToGmail()" class="py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>
+                                <button type="button" onclick="sendBackupToGmail()" class="py-2.5 px-4 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 hover:brightness-110 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
                                     Send Backup to Gmail
                                 </button>
                                 <button type="button" onclick="exportJsonBackup()" class="py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
                                     Download JSON
                                 </button>
                             </div>
-                            <button type="button" onclick="copyFullBackupJson()" class="w-full py-2.5 px-4 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-semibold text-sm transition">Copy Full Backup JSON</button>
+                            <button type="button" onclick="copyFullBackupJson()" class="w-full py-2.5 px-4 rounded-xl bg-sky-50 hover:bg-sky-500/20 text-sky-700 border border-sky-200 font-semibold text-sm transition">Copy Full Backup JSON</button>
                             <p id="lastBackupLabel" class="text-xs text-slate-500">No manual backup taken in this session yet.</p>
                         </div>
 
@@ -529,7 +523,7 @@
                         <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm space-y-4">
                             <div class="flex items-center gap-3">
                                 <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/></svg>
                                 </div>
                                 <div>
                                     <h2 class="font-bold text-slate-900 text-base">Excel, PDF Reports &amp; Restore</h2>
@@ -538,23 +532,23 @@
                             </div>
 
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                <button type="button" onclick="downloadExcelWorkbook()" class="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition">Excel Workbook (.xlsx)</button>
-                                <button type="button" onclick="downloadCsvExport()" class="py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm shadow-sm transition">Stock Sheet (.csv)</button>
-                                <button type="button" onclick="downloadStockPdf()" class="py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm transition">Stock PDF</button>
-                                <button type="button" onclick="downloadTransactionsPdf()" class="py-2.5 px-4 rounded-xl bg-slate-700 hover:bg-slate-800 text-white font-semibold text-sm shadow-sm transition">IN / OUT Ledger PDF</button>
+                                <button type="button" onclick="downloadExcelWorkbook()" class="py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:brightness-110 text-white font-semibold text-sm shadow-sm transition">Excel Workbook (.xlsx)</button>
+                                <button type="button" onclick="downloadCsvExport()" class="py-2.5 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:brightness-110 text-white font-semibold text-sm shadow-sm transition">Stock Sheet (.csv)</button>
+                                <button type="button" onclick="downloadStockPdf()" class="py-2.5 px-4 rounded-xl bg-indigo-600 text-white font-semibold text-sm shadow-sm transition">Stock PDF</button>
+                                <button type="button" onclick="downloadTransactionsPdf()" class="py-2.5 px-4 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-semibold text-sm shadow-sm transition">IN / OUT Ledger PDF</button>
                             </div>
 
                             <div class="pt-3 border-t border-slate-100">
                                 <label for="restoreFileInput" class="block text-xs font-semibold text-slate-600 mb-2">Restore from Backup (.json)</label>
-                                <input id="restoreFileInput" type="file" accept=".json,application/json" onchange="handleRestoreFile(event)" class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer" />
+                                <input id="restoreFileInput" type="file" accept=".json,application/json" onchange="handleRestoreFile(event)" class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-blue-500/20 file:text-cyan-300 hover:file:bg-blue-500/30 cursor-pointer" />
                             </div>
                         </div>
 
                         <!-- Daily automatic PDF -->
                         <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm space-y-4">
                             <div class="flex items-center gap-3">
-                                <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                                <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-500 flex items-center justify-center shrink-0">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg>
                                 </div>
                                 <div>
                                     <h2 class="font-bold text-slate-900 text-base">Daily Automatic PDF</h2>
@@ -563,34 +557,34 @@
                             </div>
                             <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
                                 <span class="text-sm font-semibold text-slate-700">Ask me to save the full PDF every 24 hours</span>
-                                <input id="autoPdfToggle" type="checkbox" onchange="toggleAutoPdf(this.checked)" class="w-5 h-5 accent-indigo-600 shrink-0" />
+                                <input id="autoPdfToggle" type="checkbox" onchange="toggleAutoPdf(this.checked)" class="w-5 h-5 accent-blue-500 shrink-0" />
                             </label>
                             <p id="autoPdfStatus" class="text-xs text-slate-500"></p>
-                            <button type="button" onclick="saveFullReport()" class="w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm shadow-sm transition">Download Full Report PDF now</button>
+                            <button type="button" onclick="saveFullReport()" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-rose-500 to-violet-600 hover:brightness-110 text-white font-semibold text-sm shadow-sm transition">Download Full Report PDF now</button>
                         </div>
 
                         <!-- Restore points -->
                         <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm space-y-4">
                             <div class="flex items-center justify-between gap-3">
                                 <div class="flex items-center gap-3">
-                                    <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                    <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center shrink-0">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                                     </div>
                                     <div>
                                         <h2 class="font-bold text-slate-900 text-base">Offline Restore Points</h2>
                                         <p class="text-xs text-slate-500">Stored in IndexedDB (high capacity)</p>
                                     </div>
                                 </div>
-                                <button type="button" onclick="backupNow()" class="shrink-0 px-3 py-2 rounded-xl text-xs font-semibold text-white bg-amber-500 hover:bg-amber-600 shadow-sm transition">Backup Now</button>
+                                <button type="button" onclick="backupNow()" class="shrink-0 px-3 py-2 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 shadow-sm transition">Backup Now</button>
                             </div>
                             <div id="snapshotList" class="space-y-2 max-h-72 overflow-y-auto"></div>
                         </div>
 
                         <!-- Cloud setup -->
-                        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm space-y-4">
+                        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm space-y-4 lg:col-span-2">
                             <div class="flex items-center gap-3">
-                                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" /></svg>
+                                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-500 flex items-center justify-center shrink-0">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
                                 </div>
                                 <div>
                                     <h2 class="font-bold text-slate-900 text-base">Live Online Backup (Cloud)</h2>
@@ -607,17 +601,25 @@
                                     <li>Build &rarr; <b>Firestore Database</b> &rarr; create database, then paste the rules below.</li>
                                     <li>Project settings &rarr; Your apps &rarr; Web app &rarr; copy the <code>firebaseConfig</code> and paste it here.</li>
                                 </ol>
-                                <label for="cloudConfigInput" class="sr-only">Firebase Config JSON</label>
-                                <textarea id="cloudConfigInput" rows="5" spellcheck="false" placeholder='{ "apiKey": "...", "authDomain": "...", "projectId": "...", "appId": "..." }' class="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
-                                <label for="cloudPwInput" class="sr-only">Account password</label>
-                                <input id="cloudPwInput" type="password" autocomplete="current-password" placeholder="Your Godown account password (used to sign in to the cloud)" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
-                                <div class="grid grid-cols-2 gap-2.5">
-                                    <button type="button" onclick="connectCloud()" class="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition">Connect &amp; Sync</button>
-                                    <button type="button" onclick="disconnectCloud()" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm border border-slate-200 transition">Disconnect</button>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    <div>
+                                        <label for="cloudConfigInput" class="sr-only">Firebase Config JSON</label>
+                                        <textarea id="cloudConfigInput" rows="5" spellcheck="false" placeholder='{ "apiKey": "...", "authDomain": "...", "projectId": "...", "appId": "..." }' class="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-xl outline-none"></textarea>
+                                    </div>
+                                    <div class="space-y-3 flex flex-col justify-between">
+                                        <div>
+                                            <label for="cloudPwInput" class="sr-only">Account password</label>
+                                            <input id="cloudPwInput" type="password" autocomplete="current-password" placeholder="Your Godown account password (for cloud sign-in)" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl outline-none" />
+                                        </div>
+                                        <div class="grid grid-cols-2 gap-2.5">
+                                            <button type="button" onclick="connectCloud()" class="py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:brightness-110 text-white font-semibold text-sm shadow-sm transition">Connect &amp; Sync</button>
+                                            <button type="button" onclick="disconnectCloud()" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-white/20 text-slate-700 font-semibold text-sm border border-slate-200 transition">Disconnect</button>
+                                        </div>
+                                    </div>
                                 </div>
                                 <details class="text-xs">
                                     <summary class="cursor-pointer font-semibold text-indigo-600">Firestore security rules (paste in Firebase)</summary>
-                                    <pre id="rulesText" class="mt-2 p-3 bg-slate-900 text-slate-100 rounded-xl overflow-x-auto text-[11px] leading-relaxed">rules_version = '2';
+                                    <pre id="rulesText" class="mt-2 p-3 bg-slate-950/90 text-slate-100 rounded-xl overflow-x-auto text-[11px] leading-relaxed border border-white/10">rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /artifacts/{appId}/users/{userId}/{document=**} {
@@ -626,7 +628,7 @@ service cloud.firestore {
     }
   }
 }</pre>
-                                    <button type="button" onclick="copyRules()" class="mt-2 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Copy rules</button>
+                                    <button type="button" onclick="copyRules()" class="mt-2 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-white/20">Copy rules</button>
                                 </details>
                             </div>
                         </div>
@@ -636,23 +638,23 @@ service cloud.firestore {
         </div>
 
         <!-- Mobile bottom nav -->
-        <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] safe-bottom no-print" aria-label="Mobile navigation">
+        <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 safe-bottom no-print" aria-label="Mobile navigation">
             <div class="grid grid-cols-4 h-16">
                 <button type="button" onclick="switchView('dashboard')" id="mnav-dashboard" class="mnav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
                     <span>Home</span>
                 </button>
                 <button type="button" onclick="switchView('inventory')" id="mnav-inventory" class="mnav-btn relative flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" /></svg>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/></svg>
                     <span>Stock</span>
                     <span id="mobileLowBadge" class="hidden absolute top-1.5 right-4 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold items-center justify-center">0</span>
                 </button>
                 <button type="button" onclick="switchView('transactions')" id="mnav-transactions" class="mnav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" /></svg>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
                     <span>Ledger</span>
                 </button>
                 <button type="button" onclick="switchView('reports')" id="mnav-reports" class="mnav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" /></svg>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m8 17 4 4 4-4"/></svg>
                     <span>Backup</span>
                 </button>
             </div>
@@ -660,8 +662,8 @@ service cloud.firestore {
     </div>
 
     <!-- ==================== MODALS ==================== -->
-    <div id="viewItemModal" role="dialog" aria-modal="true" aria-labelledby="viewItemName" onclick="if(event.target===this) closeModal('viewItemModal')" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 modal-backdrop p-3 sm:p-4">
-        <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
+    <div id="viewItemModal" role="dialog" aria-modal="true" aria-labelledby="viewItemName" onclick="if(event.target===this) closeModal('viewItemModal')" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 modal-backdrop p-3 sm:p-4">
+        <div class="rounded-2xl shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
             <div class="px-5 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50 sticky top-0 z-10">
                 <div>
                     <span id="viewItemSku" class="font-mono text-xs font-semibold text-indigo-600">SKU</span>
@@ -675,9 +677,9 @@ service cloud.firestore {
         </div>
     </div>
 
-    <div id="itemModal" role="dialog" aria-modal="true" aria-labelledby="itemModalTitle" onclick="if(event.target===this) closeModal('itemModal')" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 modal-backdrop p-3 sm:p-4">
-        <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
-            <div class="px-5 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-10">
+    <div id="itemModal" role="dialog" aria-modal="true" aria-labelledby="itemModalTitle" onclick="if(event.target===this) closeModal('itemModal')" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 modal-backdrop p-3 sm:p-4">
+        <div class="rounded-2xl shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
+            <div class="px-5 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-slate-50 z-10">
                 <h3 id="itemModalTitle" class="font-bold text-slate-900 text-base">Add New Stock Item</h3>
                 <button type="button" aria-label="Close modal" onclick="closeModal('itemModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
@@ -688,52 +690,52 @@ service cloud.firestore {
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label for="itemSku" class="block text-xs font-semibold text-slate-600 mb-1">SKU / Item Code *</label>
-                        <input id="itemSku" type="text" required placeholder="GDN-107" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+                        <input id="itemSku" type="text" required placeholder="GDN-107" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl outline-none" />
                     </div>
                     <div>
                         <label for="itemCategory" class="block text-xs font-semibold text-slate-600 mb-1">Category *</label>
-                        <input id="itemCategory" type="text" required placeholder="Grains / Cement / Oil" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+                        <input id="itemCategory" type="text" required placeholder="Grains / Cement / Oil" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl outline-none" />
                     </div>
                 </div>
                 <div>
                     <label for="itemName" class="block text-xs font-semibold text-slate-600 mb-1">Item Name *</label>
-                    <input id="itemName" type="text" required placeholder="e.g. Sharbati Wheat 50kg" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+                    <input id="itemName" type="text" required placeholder="e.g. Sharbati Wheat 50kg" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl outline-none" />
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label for="itemLocation" class="block text-xs font-semibold text-slate-600 mb-1">Godown / Rack Location</label>
-                        <input id="itemLocation" type="text" placeholder="Godown A - Rack 1" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+                        <input id="itemLocation" type="text" placeholder="Godown A - Rack 1" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl outline-none" />
                     </div>
                     <div>
                         <label for="itemUnit" class="block text-xs font-semibold text-slate-600 mb-1">Unit *</label>
-                        <input id="itemUnit" type="text" required value="Bags" placeholder="Bags, Kg, Boxes, Tins" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+                        <input id="itemUnit" type="text" required value="Bags" placeholder="Bags, Kg, Boxes, Tins" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl outline-none" />
                     </div>
                 </div>
                 <div class="grid grid-cols-3 gap-3">
                     <div>
                         <label for="itemQty" class="block text-xs font-semibold text-slate-600 mb-1">Stock Qty *</label>
-                        <input id="itemQty" type="number" min="0" step="any" required value="0" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+                        <input id="itemQty" type="number" min="0" step="any" required value="0" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl outline-none" />
                     </div>
                     <div>
                         <label for="itemMin" class="block text-xs font-semibold text-slate-600 mb-1">Min Alert *</label>
-                        <input id="itemMin" type="number" min="0" step="any" required value="10" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+                        <input id="itemMin" type="number" min="0" step="any" required value="10" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl outline-none" />
                     </div>
                     <div>
                         <label for="itemPrice" class="block text-xs font-semibold text-slate-600 mb-1">Rate (₹) *</label>
-                        <input id="itemPrice" type="number" min="0" step="0.01" required value="0" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+                        <input id="itemPrice" type="number" min="0" step="0.01" required value="0" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl outline-none" />
                     </div>
                 </div>
                 <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
                     <button type="button" onclick="closeModal('itemModal')" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200">Cancel</button>
-                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm">Save Item</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 shadow-sm">Save Item</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <div id="stockModal" role="dialog" aria-modal="true" aria-labelledby="stockModalTitle" onclick="if(event.target===this) closeModal('stockModal')" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 modal-backdrop p-3 sm:p-4">
-        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto">
-            <div class="px-5 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-10">
+    <div id="stockModal" role="dialog" aria-modal="true" aria-labelledby="stockModalTitle" onclick="if(event.target===this) closeModal('stockModal')" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 modal-backdrop p-3 sm:p-4">
+        <div class="rounded-2xl shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto">
+            <div class="px-5 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-slate-50 z-10">
                 <h3 id="stockModalTitle" class="font-bold text-slate-900 text-base">Stock Movement</h3>
                 <button type="button" aria-label="Close modal" onclick="closeModal('stockModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
@@ -748,11 +750,11 @@ service cloud.firestore {
                 </div>
                 <div>
                     <label for="stockQtyInput" class="block text-xs font-semibold text-slate-600 mb-1">Quantity *</label>
-                    <input id="stockQtyInput" type="number" min="0.001" step="any" required placeholder="Enter quantity" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+                    <input id="stockQtyInput" type="number" min="0.001" step="any" required placeholder="Enter quantity" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl outline-none" />
                 </div>
                 <div>
                     <label for="stockNoteInput" class="block text-xs font-semibold text-slate-600 mb-1">Party / Challan / Remarks</label>
-                    <input id="stockNoteInput" type="text" placeholder="e.g. Bill #405 - Verma Traders" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+                    <input id="stockNoteInput" type="text" placeholder="e.g. Bill #405 - Verma Traders" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl outline-none" />
                 </div>
                 <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
                     <button type="button" onclick="closeModal('stockModal')" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200">Cancel</button>
@@ -762,8 +764,8 @@ service cloud.firestore {
         </div>
     </div>
 
-    <div id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" onclick="if(event.target===this) closeModal('confirmModal')" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-900/50 modal-backdrop p-4">
-        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 space-y-4">
+    <div id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" onclick="if(event.target===this) closeModal('confirmModal')" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-950/65 modal-backdrop p-4">
+        <div class="rounded-2xl shadow-xl max-w-sm w-full p-6 space-y-4">
             <h3 id="confirmTitle" class="font-bold text-slate-900 text-base">Confirm</h3>
             <p id="confirmMessage" class="text-sm text-slate-600">Are you sure?</p>
             <div class="flex justify-end gap-2 pt-2">
@@ -773,10 +775,10 @@ service cloud.firestore {
         </div>
     </div>
 
-    <div id="dailyPdfModal" role="dialog" aria-modal="true" aria-labelledby="dailyPdfTitle" onclick="if(event.target===this) snoozePdf()" class="fixed inset-0 z-[65] hidden items-center justify-center bg-slate-900/50 modal-backdrop p-4">
-        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 space-y-4">
+    <div id="dailyPdfModal" role="dialog" aria-modal="true" aria-labelledby="dailyPdfTitle" onclick="if(event.target===this) snoozePdf()" class="fixed inset-0 z-[65] hidden items-center justify-center bg-slate-950/65 modal-backdrop p-4">
+        <div class="rounded-2xl shadow-xl max-w-sm w-full p-6 space-y-4">
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                <div class="w-10 h-10 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                 </div>
                 <h3 id="dailyPdfTitle" class="font-bold text-slate-900 text-base">Daily report is ready</h3>
@@ -784,13 +786,13 @@ service cloud.firestore {
             <p class="text-sm text-slate-600">Save today's full PDF (Dashboard, Inventory, Transactions Log and Warehouse). If you skip it, I will ask again in 5 minutes.</p>
             <div class="grid grid-cols-2 gap-2.5 pt-1">
                 <button type="button" onclick="snoozePdf()" class="py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200">Remind in 5 min</button>
-                <button type="button" onclick="saveFullReport()" class="py-2.5 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700">Save PDF</button>
+                <button type="button" onclick="saveFullReport()" class="py-2.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-rose-500 to-violet-600 hover:brightness-110">Save PDF</button>
             </div>
         </div>
     </div>
 
     <div id="toast" role="status" aria-live="polite" class="fixed bottom-20 lg:bottom-5 left-4 right-4 sm:left-auto sm:right-5 z-[70] transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
-        <div id="toastInner" class="px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white bg-slate-900 flex items-center justify-between sm:justify-start gap-3">
+        <div id="toastInner" class="px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white bg-slate-900 border border-white/15 backdrop-blur-xl flex items-center justify-between sm:justify-start gap-3">
             <span id="toastMessage">Saved!</span>
             <button type="button" id="toastUndoBtn" class="hidden pointer-events-auto px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-xs font-bold text-white transition">Undo</button>
         </div>
@@ -822,7 +824,6 @@ service cloud.firestore {
             del(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } }
         };
 
-        // IndexedDB wrapper (avoids 5MB localStorage quota exhaustion for data & snapshots)
         const idb = (() => {
             let dbPromise = null;
             function open() {
@@ -909,7 +910,7 @@ service cloud.firestore {
         let lastAutoSnapAt = 0;
 
         // =====================================================================
-        // 2. UTILITIES
+        // 2. UTILITIES + THEME + SIDEBAR COLLAPSE + NOTIFICATIONS + FROST FX
         // =====================================================================
         const $ = (id) => document.getElementById(id);
         const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -925,6 +926,169 @@ service cloud.firestore {
         const num = (v, d = 0) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
         const roundQty = (v) => Math.max(0, Math.round(num(v) * 1000) / 1000);
         const accountId = () => (state.profile && state.profile.demo) ? DEMO_ID : (state.profile ? state.profile.email : '');
+
+        function applyGlobalTheme(theme) {
+            const t = theme === 'light' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', t);
+            document.documentElement.setAttribute('data-wh-theme', t);
+            try { localStorage.setItem('godown:theme', t); } catch (e) { /* ignore */ }
+            const sun = $('themeIconSun'), moon = $('themeIconMoon');
+            if (sun && moon) {
+                sun.classList.toggle('hidden', t === 'light');
+                moon.classList.toggle('hidden', t !== 'light');
+            }
+            const meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', t === 'light' ? '#e6f0ff' : '#0a1528');
+        }
+        function toggleAppTheme() {
+            const current = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+            const next = current === 'dark' ? 'light' : 'dark';
+            applyGlobalTheme(next);
+            showToast(next === 'dark' ? 'Arctic dark glass active.' : 'Frosted light glass active.', 'info');
+        }
+
+        function applySidebarCollapse(collapsed) {
+            const shell = $('appShell');
+            if (shell) shell.classList.toggle('sidebar-collapsed', !!collapsed);
+            try { localStorage.setItem('godown:sidebarCollapsed', collapsed ? '1' : '0'); } catch (e) { /* ignore */ }
+        }
+        function toggleSidebarCollapse() {
+            const shell = $('appShell');
+            applySidebarCollapse(!(shell && shell.classList.contains('sidebar-collapsed')));
+        }
+
+        function toggleNotifPanel() {
+            const dd = $('notifDropdown');
+            if (!dd) return;
+            dd.classList.toggle('hidden');
+            if (!dd.classList.contains('hidden')) renderNotifications();
+        }
+        function closeNotifPanel() { $('notifDropdown')?.classList.add('hidden'); }
+        document.addEventListener('click', (e) => {
+            const dd = $('notifDropdown'), btn = $('notifBtn');
+            if (dd && !dd.classList.contains('hidden') && !dd.contains(e.target) && btn && !btn.contains(e.target)) {
+                dd.classList.add('hidden');
+            }
+        });
+
+        function renderNotifications() {
+            const alerts = [];
+            if (!navigator.onLine) alerts.push({ level: 'amber', title: 'Offline Mode', text: 'Changes are stored locally on your device.', action: null });
+            if (cloud.error) alerts.push({ level: 'rose', title: 'Cloud Sync Issue', text: cloud.error, action: "closeNotifPanel(); switchView('reports')", actionLabel: 'Fix' });
+            state.items.forEach(item => {
+                if (item.quantity <= 0) {
+                    alerts.push({ level: 'rose', title: `Out of Stock: ${item.name}`, text: `${item.sku} has 0 ${item.unit} left.`, action: `closeNotifPanel(); openStockModal('${item.id}','IN')`, actionLabel: '+ Restock' });
+                } else if (item.quantity <= (item.minStockLevel ?? 10)) {
+                    alerts.push({ level: 'amber', title: `Low Stock: ${item.name}`, text: `${formatQty(item.quantity)} ${item.unit} left (Min ${formatQty(item.minStockLevel)}).`, action: `closeNotifPanel(); openStockModal('${item.id}','IN')`, actionLabel: '+ Restock' });
+                }
+            });
+            const badge = $('notifBadge');
+            if (badge) {
+                badge.textContent = alerts.length > 9 ? '9+' : String(alerts.length);
+                badge.classList.toggle('hidden', alerts.length === 0);
+                badge.classList.toggle('flex', alerts.length > 0);
+            }
+            const list = $('notifList');
+            if (!list) return;
+            list.innerHTML = alerts.length === 0
+                ? `<div class="py-6 text-center text-xs text-slate-500">All clear! Stock levels and sync look healthy.</div>`
+                : alerts.slice(0, 12).map(a => `
+                    <div class="p-2.5 rounded-xl border border-white/10 bg-slate-50 flex items-center justify-between gap-2.5">
+                        <div class="flex items-start gap-2.5 min-w-0">
+                            <span class="w-2 h-2 rounded-full mt-1.5 shrink-0 ${a.level === 'rose' ? 'bg-rose-500' : 'bg-amber-400'}"></span>
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold text-slate-900 truncate">${escapeHtml(a.title)}</div>
+                                <div class="text-[11px] text-slate-500 truncate">${escapeHtml(a.text)}</div>
+                            </div>
+                        </div>
+                        ${a.action ? `<button type="button" onclick="${a.action}" class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white">${a.actionLabel}</button>` : ''}
+                    </div>`).join('');
+        }
+
+        // Lightweight GPU-friendly Arctic Frost & Rink Trail Canvas
+        (function initFrostEffects() {
+            if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            const bgCanvas = $('gpFrostCanvas');
+            const rinkCanvas = $('gpRinkCanvas');
+            const flakes = Array.from({ length: 28 }, () => ({
+                x: Math.random(), y: Math.random(),
+                r: 0.9 + Math.random() * 1.9,
+                vy: 0.00035 + Math.random() * 0.0006,
+                vx: (Math.random() - 0.5) * 0.00025,
+                a: 0.25 + Math.random() * 0.55
+            }));
+            const gliders = [
+                { x: 0.48, y: 0.62, vx: 0.0014, vy: -0.0005, trail: [] },
+                { x: 0.82, y: 0.42, vx: -0.0011, vy: 0.0006, trail: [] }
+            ];
+            let rafId = null;
+
+            function resize(c) {
+                if (!c) return;
+                const rect = c.getBoundingClientRect();
+                if (rect.width && rect.height && (c.width !== Math.floor(rect.width) || c.height !== Math.floor(rect.height))) {
+                    c.width = Math.floor(rect.width);
+                    c.height = Math.floor(rect.height);
+                }
+            }
+
+            function tick() {
+                if (document.visibilityState === 'visible') {
+                    if (bgCanvas) {
+                        resize(bgCanvas);
+                        const ctx = bgCanvas.getContext('2d');
+                        if (ctx && bgCanvas.width) {
+                            ctx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+                            for (const f of flakes) {
+                                f.y = (f.y + f.vy) % 1;
+                                f.x = (f.x + f.vx + 1) % 1;
+                                ctx.fillStyle = `rgba(224, 242, 254, ${f.a})`;
+                                ctx.beginPath();
+                                ctx.arc(f.x * bgCanvas.width, f.y * bgCanvas.height, f.r, 0, Math.PI * 2);
+                                ctx.fill();
+                            }
+                        }
+                    }
+                    if (rinkCanvas && rinkCanvas.offsetParent !== null) {
+                        resize(rinkCanvas);
+                        const rctx = rinkCanvas.getContext('2d');
+                        if (rctx && rinkCanvas.width) {
+                            rctx.clearRect(0, 0, rinkCanvas.width, rinkCanvas.height);
+                            const w = rinkCanvas.width, h = rinkCanvas.height;
+                            for (const g of gliders) {
+                                g.x += g.vx; g.y += g.vy;
+                                if (g.x < 0.35 || g.x > 0.94) g.vx *= -1;
+                                if (g.y < 0.2 || g.y > 0.85) g.vy *= -1;
+                                g.trail.push({ x: g.x * w, y: g.y * h });
+                                if (g.trail.length > 38) g.trail.shift();
+                                if (g.trail.length > 2) {
+                                    for (let i = 1; i < g.trail.length; i++) {
+                                        const alpha = (i / g.trail.length) * 0.35;
+                                        rctx.strokeStyle = `rgba(224, 242, 254, ${alpha})`;
+                                        rctx.lineWidth = 1.25;
+                                        rctx.beginPath();
+                                        rctx.moveTo(g.trail[i - 1].x, g.trail[i - 1].y);
+                                        rctx.lineTo(g.trail[i].x, g.trail[i].y);
+                                        rctx.stroke();
+                                    }
+                                    const head = g.trail[g.trail.length - 1];
+                                    rctx.fillStyle = 'rgba(224, 242, 254, 0.85)';
+                                    rctx.beginPath();
+                                    rctx.arc(head.x, head.y, 2.1, 0, Math.PI * 2);
+                                    rctx.fill();
+                                }
+                            }
+                        }
+                    }
+                }
+                rafId = requestAnimationFrame(tick);
+            }
+            rafId = requestAnimationFrame(tick);
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'hidden' && rafId) { cancelAnimationFrame(rafId); rafId = null; }
+                else if (document.visibilityState === 'visible' && !rafId) { rafId = requestAnimationFrame(tick); }
+            });
+        })();
 
         function escapeHtml(str) {
             return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -993,8 +1157,8 @@ service cloud.firestore {
         function showToast(message, type = 'success', undoAction = null) {
             const toast = $('toast'), inner = $('toastInner'), undoBtn = $('toastUndoBtn');
             $('toastMessage').textContent = message;
-            inner.className = 'px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white flex items-center justify-between sm:justify-start gap-3 ' +
-                (type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-slate-800' : 'bg-emerald-600');
+            inner.className = 'px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white border border-white/15 backdrop-blur-xl flex items-center justify-between sm:justify-start gap-3 ' +
+                (type === 'error' ? 'bg-rose-600/95' : type === 'info' ? 'bg-slate-900/95' : 'bg-emerald-600/95');
             pendingUndoAction = undoAction;
             undoBtn.classList.toggle('hidden', !undoAction);
             toast.classList.remove('translate-y-24', 'opacity-0');
@@ -1291,10 +1455,7 @@ service cloud.firestore {
             cloud.meta[kind].pending = snap.metadata.hasPendingWrites;
             let changed = false;
             snap.docChanges().forEach(ch => {
-                if (ch.type === 'removed') {
-                    if (removeLocalCopy(kind, ch.doc.id)) changed = true;
-                    return;
-                }
+                if (ch.type === 'removed') { if (removeLocalCopy(kind, ch.doc.id)) changed = true; return; }
                 if (ch.doc.metadata.hasPendingWrites) return;
                 if (mergeRemote(kind, { id: ch.doc.id, ...ch.doc.data() })) changed = true;
             });
@@ -1381,6 +1542,7 @@ service cloud.firestore {
             const box = $('cloudStatusBox');
             if (box) { box.className = 'p-4 rounded-2xl border text-sm font-medium ' + BOX[color]; box.textContent = detail; }
             $('offlineBanner').classList.toggle('hidden', navigator.onLine);
+            renderNotifications();
         }
 
         window.addEventListener('online', () => {
@@ -1424,7 +1586,7 @@ service cloud.firestore {
         function copyRules() { copyToClipboard($('rulesText').textContent, 'Rules copied!'); }
 
         // =====================================================================
-        // 6. AUTH (accounts are stored on this device)
+        // 6. AUTH (accounts are stored on this device, bridged by firebase-auth-bridge.js)
         // =====================================================================
         const getAccounts = () => ls.get(K.accounts, {});
 
@@ -1586,6 +1748,8 @@ service cloud.firestore {
 
             $('authScreen').classList.add('hidden');
             $('appShell').classList.remove('hidden');
+            applySidebarCollapse(ls.get('godown:sidebarCollapsed', 0) === 1 || localStorage.getItem('godown:sidebarCollapsed') === '1');
+            applyGlobalTheme(localStorage.getItem('godown:theme') || 'dark');
             switchView('dashboard');
             if (typeof window.syncWarehouseToApp === 'function') window.syncWarehouseToApp();
             updateSyncStatus();
@@ -1604,6 +1768,7 @@ service cloud.firestore {
             $('authScreen').classList.remove('hidden');
             $('authForm').reset();
             closeModal('dailyPdfModal');
+            closeNotifPanel();
             setAuthTab('login');
             showToast('Logged out. Your data stays saved on this device.', 'info');
         }
@@ -1628,9 +1793,7 @@ service cloud.firestore {
             const baseKey = 'ssv_warehouse_v1';
             const email = (window.GODOWN_OTP_VERIFIED_EMAIL || (state.profile && !state.profile.demo ? state.profile.email : '') || '').trim().toLowerCase();
             let raw = null;
-            try {
-                raw = (email ? localStorage.getItem(`${baseKey}:${email}`) : null) || localStorage.getItem(baseKey);
-            } catch (e) { /* ignore */ }
+            try { raw = (email ? localStorage.getItem(`${baseKey}:${email}`) : null) || localStorage.getItem(baseKey); } catch (e) { /* ignore */ }
             const parsed = raw ? (() => { try { return JSON.parse(raw); } catch { return {}; } })() : {};
             const inw = Array.isArray(parsed.inw) ? parsed.inw : [];
             const out = Array.isArray(parsed.out) ? parsed.out : [];
@@ -1639,27 +1802,21 @@ service cloud.firestore {
                 const k = String(e.item || '').trim().toLowerCase();
                 if (!k) return;
                 if (!map.has(k)) map.set(k, { item: String(e.item).trim(), inward: 0, outward: 0, stock: 0 });
-                const r = map.get(k);
-                r.inward += Number(e.qty || 0);
-                r.stock = Math.max(0, Math.round((r.inward - r.outward) * 1000) / 1000);
+                const r = map.get(k); r.inward += Number(e.qty || 0); r.stock = Math.max(0, Math.round((r.inward - r.outward) * 1000) / 1000);
             });
             out.forEach(c => {
                 (Array.isArray(c.lines) ? c.lines : []).forEach(l => {
                     const k = String(l.item || '').trim().toLowerCase();
                     if (!k) return;
                     if (!map.has(k)) map.set(k, { item: String(l.item).trim(), inward: 0, outward: 0, stock: 0 });
-                    const r = map.get(k);
-                    r.outward += Number(l.qty || 0);
-                    r.stock = Math.max(0, Math.round((r.inward - r.outward) * 1000) / 1000);
+                    const r = map.get(k); r.outward += Number(l.qty || 0); r.stock = Math.max(0, Math.round((r.inward - r.outward) * 1000) / 1000);
                 });
             });
             const stockRegister = Array.from(map.values()).sort((a, b) => a.item.localeCompare(b.item));
             return {
                 companyName: String(parsed.companyName || 'SHREE SIDHI VINAYAKA WAREHOUSE').trim(),
                 whatsapp: String(parsed.whatsapp || '').trim(),
-                inw,
-                out,
-                stockRegister,
+                inw, out, stockRegister,
                 stats: {
                     totalItems: stockRegister.length,
                     totalInward: stockRegister.reduce((s, r) => s + r.inward, 0),
@@ -1694,15 +1851,14 @@ service cloud.firestore {
             let y = 18;
             const heading = (text) => {
                 if (y > H - 30) { pdf.addPage(); y = 18; }
-                pdf.setFontSize(13); pdf.setTextColor(31, 119, 111); pdf.text(text, 14, y); y += 3;
+                pdf.setFontSize(13); pdf.setTextColor(37, 99, 235); pdf.text(text, 14, y); y += 3;
             };
             const table = (head, body, color) => {
-                pdf.autoTable({ startY: y, head: [head], body, theme: 'grid', headStyles: { fillColor: color || [31, 119, 111] }, styles: { fontSize: 8.5 }, margin: { left: 14, right: 14 } });
+                pdf.autoTable({ startY: y, head: [head], body, theme: 'grid', headStyles: { fillColor: color || [37, 99, 235] }, styles: { fontSize: 8.5 }, margin: { left: 14, right: 14 } });
                 y = pdf.lastAutoTable.finalY + 10;
             };
 
             const wh = getWarehouseDataForReport();
-
             pdf.setFontSize(18); pdf.setTextColor(15); pdf.text('Godown Pro - Full Stock & Warehouse Report', 14, y); y += 7;
             pdf.setFontSize(9); pdf.setTextColor(100);
             pdf.text(`Generated: ${now.toLocaleString('en-IN')} | Account: ${state.profile ? (state.profile.demo ? 'Demo' : state.profile.email) : 'Godown Pro'} | Warehouse: ${wh.companyName}`, 14, y); y += 8;
@@ -1736,18 +1892,12 @@ service cloud.firestore {
 
             pdf.addPage(); y = 18;
             heading(`4. Warehouse Operations — ${wh.companyName}`);
-            const whStkRows = wh.stockRegister.map((r, idx) => [
-                String(idx + 1), r.item, formatQty(r.inward), formatQty(r.outward), formatQty(r.stock)
-            ]);
-            if (whStkRows.length) {
-                whStkRows.push(['', 'TOTAL', formatQty(wh.stats.totalInward), formatQty(wh.stats.totalOutward), formatQty(wh.stats.totalStock)]);
-            }
+            const whStkRows = wh.stockRegister.map((r, idx) => [String(idx + 1), r.item, formatQty(r.inward), formatQty(r.outward), formatQty(r.stock)]);
+            if (whStkRows.length) whStkRows.push(['', 'TOTAL', formatQty(wh.stats.totalInward), formatQty(wh.stats.totalOutward), formatQty(wh.stats.totalStock)]);
             table(['Sr.', 'Warehouse Item', 'Total Inward', 'Total Outward', 'Live In Stock'], whStkRows.length ? whStkRows : [['-', 'No warehouse stock yet', '0', '0', '0']], [169, 74, 8]);
 
             heading('4B. Warehouse Material Inward Entries');
-            const whInRows = wh.inw.slice().reverse().map((e, idx) => [
-                String(idx + 1), formatWhDate(e.date), e.item || '-', formatQty(e.qty)
-            ]);
+            const whInRows = wh.inw.slice().reverse().map((e, idx) => [String(idx + 1), formatWhDate(e.date), e.item || '-', formatQty(e.qty)]);
             table(['Sr.', 'Date', 'Item', 'Quantity'], whInRows.length ? whInRows : [['-', '-', 'No inward entries yet', '0']], [23, 112, 58]);
 
             heading('4C. Warehouse Material Outward (Delivery Challans)');
@@ -1755,10 +1905,7 @@ service cloud.firestore {
                 const lines = Array.isArray(c.lines) ? c.lines : [];
                 const itemSummary = lines.map(l => `${l.item} (${formatQty(l.qty)})`).join(', ') || '-';
                 const totalQ = lines.reduce((s, l) => s + Number(l.qty || 0), 0);
-                return [
-                    c.no || '-', formatWhDate(c.date), c.party || '-', c.transport || '-',
-                    c.lr || '-', itemSummary, formatQty(totalQ), c.desc || '-'
-                ];
+                return [c.no || '-', formatWhDate(c.date), c.party || '-', c.transport || '-', c.lr || '-', itemSummary, formatQty(totalQ), c.desc || '-'];
             });
             table(['Challan No.', 'Date', 'Party', 'Transport', 'LR No.', 'Items', 'Total Qty', 'Description'], whOutRows.length ? whOutRows : [['-', '-', 'No delivery challans yet', '-', '-', '-', '0', '-']], [180, 35, 24]);
 
@@ -1850,6 +1997,7 @@ service cloud.firestore {
 
         document.addEventListener('keydown', (e) => {
             if (e.key !== 'Escape') return;
+            closeNotifPanel();
             for (const id of ['dailyPdfModal', 'confirmModal', 'stockModal', 'itemModal', 'viewItemModal']) {
                 const el = $(id);
                 if (el && !el.classList.contains('hidden')) {
@@ -1864,7 +2012,7 @@ service cloud.firestore {
             $('confirmMessage').textContent = message;
             const ok = $('confirmOkBtn');
             ok.textContent = okLabel;
-            ok.className = 'px-4 py-2 rounded-xl text-sm font-semibold text-white ' + (danger ? 'bg-rose-600 hover:bg-rose-700' : 'bg-indigo-600 hover:bg-indigo-700');
+            ok.className = 'px-4 py-2 rounded-xl text-sm font-semibold text-white ' + (danger ? 'bg-rose-600 hover:bg-rose-700' : 'bg-indigo-600');
             pendingConfirmAction = action;
             openModal('confirmModal');
         }
@@ -1875,7 +2023,7 @@ service cloud.firestore {
         });
 
         // =====================================================================
-        // 8. RENDERING (active-view only + debounced search + pagination)
+        // 8. RENDERING (KPIs, Offline-Ready SVG Charts, Tables, Mobile Cards)
         // =====================================================================
         function updateBadges() {
             const lowCount = state.items.filter(i => i.quantity <= (i.minStockLevel ?? 10)).length;
@@ -1887,10 +2035,107 @@ service cloud.firestore {
         function renderAll() {
             if (!state.profile) return;
             updateBadges();
+            renderNotifications();
             if (state.currentView === 'dashboard') renderDashboard();
             else if (state.currentView === 'inventory') { renderCategoryDropdown(); renderInventory(); }
             else if (state.currentView === 'transactions') renderTransactions();
             else if (state.currentView === 'reports') renderBackupView();
+        }
+
+        function renderFlowChart() {
+            const host = $('dashboardFlowChart');
+            if (!host) return;
+            if (!state.transactions.length) {
+                host.innerHTML = `<div class="text-xs text-slate-500 text-center py-10">Record Stock IN or OUT entries to view movement analytics.</div>`;
+                return;
+            }
+            const buckets = new Map();
+            for (let i = 6; i >= 0; i--) {
+                const d = new Date(Date.now() - i * 86400000);
+                const key = d.toISOString().slice(0, 10);
+                const lbl = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+                buckets.set(key, { lbl, inQty: 0, outQty: 0 });
+            }
+            state.transactions.forEach(t => {
+                const k = String(t.createdAt || '').slice(0, 10);
+                if (buckets.has(k)) {
+                    const b = buckets.get(k);
+                    if (t.type === 'IN') b.inQty += Number(t.quantity || 0);
+                    else b.outQty += Number(t.quantity || 0);
+                }
+            });
+            const rows = Array.from(buckets.values());
+            const maxVal = Math.max(10, ...rows.map(r => Math.max(r.inQty, r.outQty)));
+            const W = 560, H = 190, padL = 36, padR = 14, padT = 16, padB = 28;
+            const plotW = W - padL - padR, plotH = H - padT - padB;
+            const groupW = plotW / rows.length, barW = Math.min(18, groupW * 0.3);
+
+            const gridLines = [0, 0.25, 0.5, 0.75, 1].map(f => {
+                const y = padT + plotH * (1 - f);
+                return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="currentColor" stroke-opacity="0.1" stroke-dasharray="3 3" />
+                        <text x="${padL - 6}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="9" fill="currentColor" fill-opacity="0.5">${Math.round(maxVal * f)}</text>`;
+            }).join('');
+
+            const bars = rows.map((r, idx) => {
+                const cx = padL + groupW * idx + groupW / 2;
+                const hIn = (r.inQty / maxVal) * plotH, hOut = (r.outQty / maxVal) * plotH;
+                return `<g class="transition-opacity hover:opacity-85">
+                    <title>${escapeHtml(r.lbl)} — IN: ${formatQty(r.inQty)}, OUT: ${formatQty(r.outQty)}</title>
+                    <rect x="${(cx - barW - 2).toFixed(1)}" y="${(padT + plotH - hIn).toFixed(1)}" width="${barW}" height="${Math.max(2, hIn).toFixed(1)}" rx="5" fill="url(#gpInGrad)" />
+                    <rect x="${(cx + 2).toFixed(1)}" y="${(padT + plotH - hOut).toFixed(1)}" width="${barW}" height="${Math.max(2, hOut).toFixed(1)}" rx="5" fill="url(#gpOutGrad)" />
+                    <text x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="10" font-weight="600" fill="currentColor" fill-opacity="0.65">${escapeHtml(r.lbl)}</text>
+                </g>`;
+            }).join('');
+
+            host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto max-h-[220px] text-slate-400" role="img" aria-label="7-Day Stock Flow Chart">
+                <defs>
+                    <linearGradient id="gpInGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#2563eb"/></linearGradient>
+                    <linearGradient id="gpOutGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#c084fc"/><stop offset="100%" stop-color="#6366f1"/></linearGradient>
+                </defs>${gridLines}${bars}</svg>`;
+        }
+
+        function renderHealthChart() {
+            const host = $('dashboardHealthChart');
+            if (!host) return;
+            const total = state.items.length;
+            if (!total) { host.innerHTML = `<div class="text-xs text-slate-500 text-center py-10">Add inventory items to see SKU health split.</div>`; return; }
+            const outCnt = state.items.filter(i => i.quantity <= 0).length;
+            const lowCnt = state.items.filter(i => i.quantity > 0 && i.quantity <= (i.minStockLevel ?? 10)).length;
+            const okCnt = total - outCnt - lowCnt;
+            const r = 46, c = 2 * Math.PI * r;
+            const segs = [
+                { label: 'In Stock', count: okCnt, color: '#38bdf8' },
+                { label: 'Low Stock', count: lowCnt, color: '#fbbf24' },
+                { label: 'Out of Stock', count: outCnt, color: '#fb7185' }
+            ];
+            let offset = 0;
+            const circles = segs.map(s => {
+                const len = (s.count / total) * c;
+                const el = s.count > 0 ? `<circle cx="60" cy="60" r="${r}" fill="none" stroke="${s.color}" stroke-width="12" stroke-dasharray="${len.toFixed(2)} ${c.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" stroke-linecap="round" transform="rotate(-90 60 60)" />` : '';
+                offset += len; return el;
+            }).join('');
+            const healthPct = Math.round((okCnt / total) * 100);
+            host.innerHTML = `
+                <div class="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center gap-4">
+                    <div class="relative w-32 h-32 shrink-0">
+                        <svg viewBox="0 0 120 120" class="w-full h-full">
+                            <circle cx="60" cy="60" r="${r}" fill="none" stroke="rgba(186,230,253,0.16)" stroke-width="12" />${circles}
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                            <span class="text-xl font-extrabold text-slate-900">${healthPct}%</span>
+                            <span class="text-[10px] font-semibold text-slate-500">Healthy</span>
+                        </div>
+                    </div>
+                    <div class="flex-1 w-full space-y-2">
+                        ${segs.map(s => `
+                            <div class="flex items-center justify-between text-xs p-2 rounded-xl bg-slate-50 border border-slate-100">
+                                <span class="flex items-center gap-2 font-semibold text-slate-700">
+                                    <span class="w-2.5 h-2.5 rounded-full" style="background:${s.color}"></span>${s.label}
+                                </span>
+                                <span class="font-extrabold text-slate-900">${s.count} SKUs</span>
+                            </div>`).join('')}
+                    </div>
+                </div>`;
         }
 
         function renderDashboard() {
@@ -1903,16 +2148,19 @@ service cloud.firestore {
             $('kpiLowStock').textContent = lowItems.length;
             $('kpiTotalValue').textContent = formatINR(totalValue);
 
+            renderFlowChart();
+            renderHealthChart();
+
             const lowList = $('dashboardLowStockList');
             lowList.innerHTML = lowItems.length === 0
-                ? `<div class="py-8 text-center text-sm text-emerald-600 font-medium">${state.items.length ? 'All items are well stocked!' : 'No items yet. Tap "Add Item" to start.'}</div>`
+                ? `<div class="py-8 text-center text-sm text-emerald-500 font-medium">${state.items.length ? 'All items are well stocked!' : 'No items yet. Tap "Add Item" to start.'}</div>`
                 : lowItems.slice(0, 10).map(item => `
                     <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80 flex items-center justify-between gap-3">
                         <div class="min-w-0">
                             <div class="font-semibold text-slate-900 text-sm truncate">${escapeHtml(item.name)}</div>
                             <div class="text-xs text-amber-800 mt-0.5">Stock: <strong>${formatQty(item.quantity)} ${escapeHtml(item.unit)}</strong> (Min: ${formatQty(item.minStockLevel)})</div>
                         </div>
-                        <button type="button" onclick="openStockModal('${item.id}', 'IN')" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">+ Restock</button>
+                        <button type="button" onclick="openStockModal('${item.id}', 'IN')" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-gradient-to-r from-emerald-500 to-teal-600 hover:brightness-110 text-white shadow-sm transition">+ Restock</button>
                     </div>`).join('');
 
             const recent = state.transactions.slice(0, 6);
@@ -1924,7 +2172,7 @@ service cloud.firestore {
             }
             const chip = (tx) => `inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold ${tx.type === 'IN' ? 'bg-emerald-100 text-emerald-700' : 'bg-orange-100 text-orange-700'}`;
             body.innerHTML = recent.map(tx => `
-                <tr class="hover:bg-slate-50/80 transition">
+                <tr class="transition">
                     <td class="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">${formatDateTime(tx.createdAt)}</td>
                     <td class="py-3 px-4 font-medium text-slate-900">${escapeHtml(tx.itemName)}</td>
                     <td class="py-3 px-4"><span class="${chip(tx)}">${tx.type === 'IN' ? '▲ IN' : '▼ OUT'}</span></td>
@@ -1948,11 +2196,7 @@ service cloud.firestore {
             select.innerHTML = `<option value="ALL">All Categories</option>` + cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
             if (cats.includes(current)) select.value = current;
         }
-
-        function debouncedRenderInventory() {
-            clearTimeout(searchTimer);
-            searchTimer = setTimeout(() => { state.invLimit = PAGE_SIZE; renderInventory(); }, 180);
-        }
+        function debouncedRenderInventory() { clearTimeout(searchTimer); searchTimer = setTimeout(() => { state.invLimit = PAGE_SIZE; renderInventory(); }, 180); }
         function resetInvPageAndRender() { state.invLimit = PAGE_SIZE; renderInventory(); }
         function loadMoreInventory() { state.invLimit += PAGE_SIZE; renderInventory(); }
 
@@ -1961,26 +2205,22 @@ service cloud.firestore {
             const q = ($('invSearch').value || '').toLowerCase().trim();
             const cat = $('invCategoryFilter').value;
             const status = $('invStatusFilter').value;
-
             const filtered = state.items.filter(item => {
                 const matchQ = !q || (item.name || '').toLowerCase().includes(q) || (item.sku || '').toLowerCase().includes(q) || (item.location || '').toLowerCase().includes(q);
                 return matchQ && (cat === 'ALL' || item.category === cat) && (status === 'ALL' || getItemStatus(item).key === status);
             });
-
             const tbody = $('inventoryTableBody'), mobile = $('inventoryMobileCards');
             $('invLoadMoreWrap').classList.toggle('hidden', filtered.length <= state.invLimit);
 
             if (filtered.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="9" class="py-10 text-center text-slate-400">No matching stock items found.</td></tr>`;
-                mobile.innerHTML = `<div class="bg-white rounded-xl p-8 border border-slate-200 text-center text-slate-400 text-sm">No matching stock items found.</div>`;
+                mobile.innerHTML = `<div class="bg-white rounded-2xl p-8 border border-slate-200 text-center text-slate-400 text-sm">No matching stock items found.</div>`;
                 return;
             }
-
             const slice = filtered.slice(0, state.invLimit);
             tbody.innerHTML = slice.map(item => {
                 const st = getItemStatus(item), val = item.quantity * item.unitPrice;
-                return `
-                <tr class="hover:bg-slate-50/80 transition">
+                return `<tr class="transition">
                     <td class="py-3.5 px-4 font-mono text-xs font-semibold text-indigo-600">${escapeHtml(item.sku)}</td>
                     <td class="py-3.5 px-4 font-semibold text-slate-900">${escapeHtml(item.name)}</td>
                     <td class="py-3.5 px-4 text-slate-600">${escapeHtml(item.category || '—')}</td>
@@ -1990,20 +2230,19 @@ service cloud.firestore {
                     <td class="py-3.5 px-4 font-semibold text-emerald-700">${formatINR(val)}</td>
                     <td class="py-3.5 px-4"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${st.cls}">${st.label}</span></td>
                     <td class="py-3.5 px-4 text-right whitespace-nowrap space-x-1">
-                        <button type="button" onclick="openViewItemModal('${item.id}')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100">View</button>
-                        <button type="button" onclick="copyItemDetails('${item.id}')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-sky-50 text-sky-700 hover:bg-sky-100">Copy</button>
+                        <button type="button" onclick="openViewItemModal('${item.id}')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-500/25">View</button>
+                        <button type="button" onclick="copyItemDetails('${item.id}')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-sky-50 text-sky-700 hover:bg-sky-500/25">Copy</button>
                         <button type="button" onclick="openStockModal('${item.id}', 'IN')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700">+ IN</button>
                         <button type="button" onclick="openStockModal('${item.id}', 'OUT')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-orange-500 text-white hover:bg-orange-600">- OUT</button>
-                        <button type="button" onclick="openItemModal('${item.id}')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Edit</button>
-                        <button type="button" onclick="confirmDeleteItem('${item.id}')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100">Del</button>
+                        <button type="button" onclick="openItemModal('${item.id}')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-white/20">Edit</button>
+                        <button type="button" onclick="confirmDeleteItem('${item.id}')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-500/25">Del</button>
                     </td>
                 </tr>`;
             }).join('');
 
             mobile.innerHTML = slice.map(item => {
                 const st = getItemStatus(item), val = item.quantity * item.unitPrice;
-                return `
-                <div class="bg-white rounded-xl p-4 border border-slate-200/80 shadow-sm space-y-3">
+                return `<div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm space-y-3">
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
                             <span class="font-mono text-[11px] font-semibold text-indigo-600">${escapeHtml(item.sku)}</span>
@@ -2012,18 +2251,18 @@ service cloud.firestore {
                         </div>
                         <span class="shrink-0 inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${st.cls}">${st.label}</span>
                     </div>
-                    <div class="grid grid-cols-3 gap-2 bg-slate-50 rounded-lg p-2.5 text-center border border-slate-100">
-                        <div><div class="text-[10px] uppercase text-slate-400 font-semibold">Stock</div><div class="text-sm font-bold text-slate-900">${formatQty(item.quantity)} <span class="text-[11px] font-normal text-slate-500">${escapeHtml(item.unit)}</span></div></div>
-                        <div><div class="text-[10px] uppercase text-slate-400 font-semibold">Rate</div><div class="text-sm font-semibold text-slate-800">${formatINR(item.unitPrice)}</div></div>
-                        <div><div class="text-[10px] uppercase text-slate-400 font-semibold">Value</div><div class="text-sm font-bold text-emerald-700">${formatINR(val)}</div></div>
+                    <div class="grid grid-cols-3 gap-2 bg-slate-50 rounded-xl p-2.5 text-center border border-slate-100">
+                        <div><div class="text-[10px] text-slate-500 font-semibold">Stock</div><div class="text-sm font-bold text-slate-900">${formatQty(item.quantity)} <span class="text-[11px] font-normal text-slate-500">${escapeHtml(item.unit)}</span></div></div>
+                        <div><div class="text-[10px] text-slate-500 font-semibold">Rate</div><div class="text-sm font-semibold text-slate-800">${formatINR(item.unitPrice)}</div></div>
+                        <div><div class="text-[10px] text-slate-500 font-semibold">Value</div><div class="text-sm font-bold text-emerald-700">${formatINR(val)}</div></div>
                     </div>
                     <div class="grid grid-cols-3 gap-2 pt-1">
-                        <button type="button" onclick="openStockModal('${item.id}', 'IN')" class="py-2 rounded-lg text-xs font-semibold bg-emerald-600 text-white active:bg-emerald-700">+ Stock IN</button>
-                        <button type="button" onclick="openStockModal('${item.id}', 'OUT')" class="py-2 rounded-lg text-xs font-semibold bg-orange-500 text-white active:bg-orange-600">- Stock OUT</button>
-                        <button type="button" onclick="openViewItemModal('${item.id}')" class="py-2 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 active:bg-indigo-100">View</button>
-                        <button type="button" onclick="copyItemDetails('${item.id}')" class="py-2 rounded-lg text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200 active:bg-sky-100">Copy</button>
-                        <button type="button" onclick="openItemModal('${item.id}')" class="py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 active:bg-slate-200">Edit</button>
-                        <button type="button" onclick="confirmDeleteItem('${item.id}')" class="py-2 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 active:bg-rose-100">Delete</button>
+                        <button type="button" onclick="openStockModal('${item.id}', 'IN')" class="py-2 rounded-xl text-xs font-semibold bg-emerald-600 text-white">+ Stock IN</button>
+                        <button type="button" onclick="openStockModal('${item.id}', 'OUT')" class="py-2 rounded-xl text-xs font-semibold bg-orange-500 text-white">- Stock OUT</button>
+                        <button type="button" onclick="openViewItemModal('${item.id}')" class="py-2 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">View</button>
+                        <button type="button" onclick="copyItemDetails('${item.id}')" class="py-2 rounded-xl text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200">Copy</button>
+                        <button type="button" onclick="openItemModal('${item.id}')" class="py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700">Edit</button>
+                        <button type="button" onclick="confirmDeleteItem('${item.id}')" class="py-2 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">Delete</button>
                     </div>
                 </div>`;
             }).join('');
@@ -2036,7 +2275,7 @@ service cloud.firestore {
             ['ALL', 'IN', 'OUT'].forEach(f => {
                 const btn = $('txFilter-' + f); if (!btn) return;
                 btn.className = 'tx-filter-btn px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold transition ' +
-                    (state.txFilter === f ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200');
+                    (state.txFilter === f ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-white/20');
             });
             const filtered = state.transactions.filter(tx => state.txFilter === 'ALL' || tx.type === state.txFilter);
             const tbody = $('fullTxTableBody'), mob = $('fullTxMobileCards');
@@ -2044,34 +2283,32 @@ service cloud.firestore {
 
             if (filtered.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400">No transactions found.</td></tr>`;
-                mob.innerHTML = `<div class="bg-white rounded-xl p-8 border border-slate-200 text-center text-slate-400 text-sm">No transactions found.</div>`;
+                mob.innerHTML = `<div class="bg-white rounded-2xl p-8 border border-slate-200 text-center text-slate-400 text-sm">No transactions found.</div>`;
                 return;
             }
             const slice = filtered.slice(0, state.txLimit);
             const chipCls = (tx) => tx.type === 'IN' ? 'bg-emerald-100 text-emerald-700' : 'bg-orange-100 text-orange-700';
-            tbody.innerHTML = slice.map(tx => `
-                <tr class="hover:bg-slate-50/80 transition">
-                    <td class="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">${formatDateTime(tx.createdAt)}</td>
-                    <td class="py-3 px-4 font-mono text-xs text-indigo-600 font-semibold">${escapeHtml(tx.sku || '—')}</td>
-                    <td class="py-3 px-4 font-medium text-slate-900">${escapeHtml(tx.itemName)}</td>
-                    <td class="py-3 px-4"><span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold ${chipCls(tx)}">${tx.type === 'IN' ? '▲ IN' : '▼ OUT'}</span></td>
-                    <td class="py-3 px-4 font-bold text-slate-800">${formatQty(tx.quantity)}</td>
-                    <td class="py-3 px-4 text-slate-600 text-xs">${escapeHtml(tx.note || '—')}</td>
-                    <td class="py-3 px-4 text-right"><button type="button" onclick="confirmDeleteTx('${tx.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100">Del</button></td>
-                </tr>`).join('');
-            mob.innerHTML = slice.map(tx => `
-                <div class="bg-white rounded-xl p-4 border border-slate-200/80 shadow-sm flex items-start justify-between gap-3">
-                    <div class="min-w-0">
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold ${chipCls(tx)}">${tx.type === 'IN' ? '▲ IN' : '▼ OUT'} ${formatQty(tx.quantity)}</span>
-                            <span class="font-mono text-[11px] text-slate-500">${escapeHtml(tx.sku || '—')}</span>
-                        </div>
-                        <div class="font-semibold text-slate-900 text-sm mt-1">${escapeHtml(tx.itemName)}</div>
-                        <div class="text-xs text-slate-600 mt-0.5">${escapeHtml(tx.note || '—')}</div>
-                        <div class="text-[11px] text-slate-400 mt-1">${formatDateTime(tx.createdAt)}</div>
+            tbody.innerHTML = slice.map(tx => `<tr class="transition">
+                <td class="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">${formatDateTime(tx.createdAt)}</td>
+                <td class="py-3 px-4 font-mono text-xs text-indigo-600 font-semibold">${escapeHtml(tx.sku || '—')}</td>
+                <td class="py-3 px-4 font-medium text-slate-900">${escapeHtml(tx.itemName)}</td>
+                <td class="py-3 px-4"><span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold ${chipCls(tx)}">${tx.type === 'IN' ? '▲ IN' : '▼ OUT'}</span></td>
+                <td class="py-3 px-4 font-bold text-slate-800">${formatQty(tx.quantity)}</td>
+                <td class="py-3 px-4 text-slate-600 text-xs">${escapeHtml(tx.note || '—')}</td>
+                <td class="py-3 px-4 text-right"><button type="button" onclick="confirmDeleteTx('${tx.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-500/25">Del</button></td>
+            </tr>`).join('');
+            mob.innerHTML = slice.map(tx => `<div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold ${chipCls(tx)}">${tx.type === 'IN' ? '▲ IN' : '▼ OUT'} ${formatQty(tx.quantity)}</span>
+                        <span class="font-mono text-[11px] text-slate-500">${escapeHtml(tx.sku || '—')}</span>
                     </div>
-                    <button type="button" onclick="confirmDeleteTx('${tx.id}')" class="shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 active:bg-rose-100">Del</button>
-                </div>`).join('');
+                    <div class="font-semibold text-slate-900 text-sm mt-1">${escapeHtml(tx.itemName)}</div>
+                    <div class="text-xs text-slate-600 mt-0.5">${escapeHtml(tx.note || '—')}</div>
+                    <div class="text-[11px] text-slate-400 mt-1">${formatDateTime(tx.createdAt)}</div>
+                </div>
+                <button type="button" onclick="confirmDeleteTx('${tx.id}')" class="shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">Del</button>
+            </div>`).join('');
         }
 
         async function renderBackupView() {
@@ -2082,9 +2319,7 @@ service cloud.firestore {
             $('cloudEnvNote').classList.toggle('hidden', !ENV_CFG);
             $('cloudSetupArea').classList.toggle('hidden', !!ENV_CFG);
             const ta = $('cloudConfigInput');
-            if (document.activeElement !== ta && !ta.value) {
-                const c = getCloudConfig(); if (c) ta.value = JSON.stringify(c, null, 2);
-            }
+            if (document.activeElement !== ta && !ta.value) { const c = getCloudConfig(); if (c) ta.value = JSON.stringify(c, null, 2); }
             const snaps = await readSnaps();
             $('snapshotList').innerHTML = snaps.length === 0
                 ? '<p class="text-xs text-slate-400">No restore points yet. One is created automatically as you work, or press Backup Now.</p>'
@@ -2096,8 +2331,8 @@ service cloud.firestore {
                             <div class="text-[11px] text-slate-500">${s.items} items · ${s.txs} transactions</div>
                         </div>
                         <div class="shrink-0 flex gap-1.5">
-                            <button type="button" onclick="restoreSnapshot('${s.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700">Restore</button>
-                            <button type="button" aria-label="Delete snapshot" onclick="deleteSnapshot('${s.id}')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100">✕</button>
+                            <button type="button" onclick="restoreSnapshot('${s.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-600 text-white">Restore</button>
+                            <button type="button" aria-label="Delete snapshot" onclick="deleteSnapshot('${s.id}')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-500/25">✕</button>
                         </div>
                     </div>`).join('');
         }
@@ -2131,10 +2366,10 @@ service cloud.firestore {
                             </div>`).join('')}</div>`}
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 border-t border-slate-100">
-                    <button type="button" onclick="copyItemDetails('${item.id}')" class="py-2 rounded-xl text-xs font-semibold bg-sky-50 text-sky-700 hover:bg-sky-100">Copy Info</button>
-                    <button type="button" onclick="closeModal('viewItemModal'); openItemModal('${item.id}')" class="py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Edit</button>
-                    <button type="button" onclick="downloadStockPdf('${item.id}')" class="py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700">Item PDF</button>
-                    <button type="button" onclick="closeModal('viewItemModal'); confirmDeleteItem('${item.id}')" class="py-2 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100">Delete</button>
+                    <button type="button" onclick="copyItemDetails('${item.id}')" class="py-2 rounded-xl text-xs font-semibold bg-sky-50 text-sky-700 hover:bg-sky-500/25">Copy Info</button>
+                    <button type="button" onclick="closeModal('viewItemModal'); openItemModal('${item.id}')" class="py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-white/20">Edit</button>
+                    <button type="button" onclick="downloadStockPdf('${item.id}')" class="py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white">Item PDF</button>
+                    <button type="button" onclick="closeModal('viewItemModal'); confirmDeleteItem('${item.id}')" class="py-2 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-500/25">Delete</button>
                 </div>`;
             openModal('viewItemModal');
         }
@@ -2267,7 +2502,7 @@ service cloud.firestore {
                 pdf.text(`Generated: ${new Date().toLocaleString('en-IN')} | Account: ${state.profile?.email || 'Godown Pro'}`, 14, 25);
                 const rows = list.map(i => [i.sku, i.name, i.category || '-', i.location || '-', `${formatQty(i.quantity)} ${i.unit}`, getItemStatus(i).label]);
                 const totalStock = list.reduce((s, i) => s + Number(i.quantity || 0), 0);
-                pdf.autoTable({ startY: 31, head: [['SKU', 'Item Name', 'Category', 'Location', 'Qty', 'Status']], body: rows.length ? rows : [['-', 'No items yet', '-', '-', '0', '-']], theme: 'grid', headStyles: { fillColor: [31, 119, 111] }, styles: { fontSize: 8.5 } });
+                pdf.autoTable({ startY: 31, head: [['SKU', 'Item Name', 'Category', 'Location', 'Qty', 'Status']], body: rows.length ? rows : [['-', 'No items yet', '-', '-', '0', '-']], theme: 'grid', headStyles: { fillColor: [37, 99, 235] }, styles: { fontSize: 8.5 } });
                 let y = (pdf.lastAutoTable ? pdf.lastAutoTable.finalY : 40) + 10;
                 pdf.setFontSize(11); pdf.setTextColor(15);
                 pdf.text(`Total Items: ${list.length}   |   Total Stock: ${formatQty(totalStock)}`, 14, y);
@@ -2275,39 +2510,22 @@ service cloud.firestore {
                 if (!singleItemId && (wh.stockRegister.length || wh.out.length)) {
                     pdf.addPage();
                     let wy = 18;
-                    pdf.setFontSize(14); pdf.setTextColor(31, 119, 111);
+                    pdf.setFontSize(14); pdf.setTextColor(37, 99, 235);
                     pdf.text(`Warehouse Stock Register — ${wh.companyName}`, 14, wy); wy += 5;
-                    const whStkRows = wh.stockRegister.map((r, idx) => [
-                        String(idx + 1), r.item, formatQty(r.inward), formatQty(r.outward), formatQty(r.stock)
-                    ]);
-                    if (whStkRows.length) {
-                        whStkRows.push(['', 'TOTAL', formatQty(wh.stats.totalInward), formatQty(wh.stats.totalOutward), formatQty(wh.stats.totalStock)]);
-                    }
-                    pdf.autoTable({
-                        startY: wy,
-                        head: [['Sr.', 'Warehouse Item', 'Total Inward', 'Total Outward', 'Live In Stock']],
-                        body: whStkRows.length ? whStkRows : [['-', 'No warehouse stock yet', '0', '0', '0']],
-                        theme: 'grid', headStyles: { fillColor: [169, 74, 8] }, styles: { fontSize: 8.5 }
-                    });
+                    const whStkRows = wh.stockRegister.map((r, idx) => [String(idx + 1), r.item, formatQty(r.inward), formatQty(r.outward), formatQty(r.stock)]);
+                    if (whStkRows.length) whStkRows.push(['', 'TOTAL', formatQty(wh.stats.totalInward), formatQty(wh.stats.totalOutward), formatQty(wh.stats.totalStock)]);
+                    pdf.autoTable({ startY: wy, head: [['Sr.', 'Warehouse Item', 'Total Inward', 'Total Outward', 'Live In Stock']], body: whStkRows.length ? whStkRows : [['-', 'No warehouse stock yet', '0', '0', '0']], theme: 'grid', headStyles: { fillColor: [169, 74, 8] }, styles: { fontSize: 8.5 } });
                     wy = (pdf.lastAutoTable ? pdf.lastAutoTable.finalY : wy) + 10;
                     if (wh.out.length) {
                         if (wy > pdf.internal.pageSize.getHeight() - 35) { pdf.addPage(); wy = 18; }
-                        pdf.setFontSize(13); pdf.setTextColor(31, 119, 111);
+                        pdf.setFontSize(13); pdf.setTextColor(37, 99, 235);
                         pdf.text('Warehouse Delivery Challans (Outward)', 14, wy); wy += 4;
                         const whOutRows = wh.out.slice().reverse().map(c => {
                             const lines = Array.isArray(c.lines) ? c.lines : [];
                             const totalQ = lines.reduce((s, l) => s + Number(l.qty || 0), 0);
-                            return [
-                                c.no || '-', formatWhDate(c.date), c.party || '-', c.transport || '-',
-                                c.lr || '-', lines.map(l => `${l.item} (${formatQty(l.qty)})`).join(', ') || '-', formatQty(totalQ)
-                            ];
+                            return [c.no || '-', formatWhDate(c.date), c.party || '-', c.transport || '-', c.lr || '-', lines.map(l => `${l.item} (${formatQty(l.qty)})`).join(', ') || '-', formatQty(totalQ)];
                         });
-                        pdf.autoTable({
-                            startY: wy,
-                            head: [['Challan No.', 'Date', 'Party', 'Transport', 'LR No.', 'Items', 'Total Qty']],
-                            body: whOutRows,
-                            theme: 'grid', headStyles: { fillColor: [180, 35, 24] }, styles: { fontSize: 8.5 }
-                        });
+                        pdf.autoTable({ startY: wy, head: [['Challan No.', 'Date', 'Party', 'Transport', 'LR No.', 'Items', 'Total Qty']], body: whOutRows, theme: 'grid', headStyles: { fillColor: [180, 35, 24] }, styles: { fontSize: 8.5 } });
                     }
                 }
 
@@ -2374,22 +2592,14 @@ service cloud.firestore {
 
                 const wh = getWarehouseDataForReport();
                 const whStockRows = wh.stockRegister.map((r, idx) => ({
-                    'Sr.': idx + 1,
-                    'Warehouse Item': safeCell(r.item),
-                    'Total Inward': Number(r.inward || 0),
-                    'Total Outward': Number(r.outward || 0),
-                    'Live In Stock': Number(r.stock || 0)
+                    'Sr.': idx + 1, 'Warehouse Item': safeCell(r.item),
+                    'Total Inward': Number(r.inward || 0), 'Total Outward': Number(r.outward || 0), 'Live In Stock': Number(r.stock || 0)
                 }));
                 const wsWhStock = XLSX.utils.json_to_sheet(whStockRows.length ? whStockRows : [{ 'Warehouse Item': 'No warehouse stock yet' }]);
                 wsWhStock['!cols'] = [{ wch: 6 }, { wch: 30 }, { wch: 14 }, { wch: 14 }, { wch: 14 }];
                 XLSX.utils.book_append_sheet(wb, wsWhStock, 'Warehouse Stock');
 
-                const whInRows = wh.inw.map((e, idx) => ({
-                    'Sr.': idx + 1,
-                    'Date': formatWhDate(e.date),
-                    'Item': safeCell(e.item),
-                    'Quantity': Number(e.qty || 0)
-                }));
+                const whInRows = wh.inw.map((e, idx) => ({ 'Sr.': idx + 1, 'Date': formatWhDate(e.date), 'Item': safeCell(e.item), 'Quantity': Number(e.qty || 0) }));
                 const wsWhIn = XLSX.utils.json_to_sheet(whInRows.length ? whInRows : [{ 'Item': 'No warehouse inward entries yet' }]);
                 wsWhIn['!cols'] = [{ wch: 6 }, { wch: 14 }, { wch: 30 }, { wch: 12 }];
                 XLSX.utils.book_append_sheet(wb, wsWhIn, 'Warehouse Inward');
@@ -2397,14 +2607,10 @@ service cloud.firestore {
                 const whOutRows = wh.out.map(c => {
                     const lines = Array.isArray(c.lines) ? c.lines : [];
                     return {
-                        'Challan No.': safeCell(c.no),
-                        'Date': formatWhDate(c.date),
-                        'Party': safeCell(c.party),
-                        'Transport': safeCell(c.transport),
-                        'LR No.': safeCell(c.lr),
+                        'Challan No.': safeCell(c.no), 'Date': formatWhDate(c.date), 'Party': safeCell(c.party),
+                        'Transport': safeCell(c.transport), 'LR No.': safeCell(c.lr),
                         'Items': safeCell(lines.map(l => `${l.item} (${formatQty(l.qty)})`).join(', ')),
-                        'Total Qty': lines.reduce((s, l) => s + Number(l.qty || 0), 0),
-                        'Description': safeCell(c.desc)
+                        'Total Qty': lines.reduce((s, l) => s + Number(l.qty || 0), 0), 'Description': safeCell(c.desc)
                     };
                 });
                 const wsWhOut = XLSX.utils.json_to_sheet(whOutRows.length ? whOutRows : [{ 'Challan No.': 'No delivery challans yet' }]);
@@ -2485,7 +2691,6 @@ service cloud.firestore {
             const whTxs = Array.isArray(payload.transactions) ? payload.transactions : [];
             const now = Date.now();
 
-            // 1. Sync Warehouse items into Inventory Management
             const keepWhItemIds = new Set();
             const itemByKey = new Map();
             state.items.forEach(it => itemByKey.set((it.name || '').trim().toLowerCase(), it));
@@ -2524,7 +2729,6 @@ service cloud.firestore {
                 cloudPush('items', updated);
             });
 
-            // Remove warehouse-only items if deleted in Warehouse
             state.items = state.items.filter(it => {
                 if (it.id.startsWith('wh-item-') && !keepWhItemIds.has(it.id)) {
                     state.tombstones['items/' + it.id] = now;
@@ -2534,7 +2738,6 @@ service cloud.firestore {
                 return true;
             });
 
-            // 2. Sync Warehouse inward & outward challans into Transactions Log
             const keepWhTxIds = new Set();
             whTxs.forEach(t => {
                 const linkedItem = resolvedByWhId.get(t.itemId) || state.items.find(i => (i.name || '').trim().toLowerCase() === (t.item || '').trim().toLowerCase());
@@ -2570,7 +2773,6 @@ service cloud.firestore {
                 cloudPush('transactions', txObj);
             });
 
-            // Remove warehouse transactions if deleted in Warehouse
             state.transactions = state.transactions.filter(tx => {
                 if ((tx.id.startsWith('wh-in-') || tx.id.startsWith('wh-out-')) && !keepWhTxIds.has(tx.id)) {
                     state.tombstones['transactions/' + tx.id] = now;
@@ -2588,13 +2790,15 @@ service cloud.firestore {
         window.addEventListener('godown:warehouse-synced', (e) => applyWarehouseSync(e.detail));
 
         Object.assign(window, {
-            setAuthTab, handleAuthSubmit, handleQuickDemoLogin, handleLogout, toggleSidebar, switchView, openModal, closeModal,
+            setAuthTab, handleAuthSubmit, handleQuickDemoLogin, handleLogout,
+            toggleSidebar, toggleSidebarCollapse, switchView, openModal, closeModal,
+            applyGlobalTheme, toggleAppTheme, toggleNotifPanel, closeNotifPanel,
             debouncedRenderInventory, resetInvPageAndRender, loadMoreInventory, setTxFilter, loadMoreTx,
             openViewItemModal, copyItemDetails, openItemModal, handleSaveItem, openStockModal, handleStockSubmit,
             confirmDeleteItem, confirmDeleteTx, downloadStockPdf, downloadTransactionsPdf, downloadExcelWorkbook,
             downloadCsvExport, exportJsonBackup, copyFullBackupJson, sendBackupToGmail, handleRestoreFile,
             backupNow, restoreSnapshot, deleteSnapshot, connectCloud, disconnectCloud, copyRules,
-            toggleAutoPdf, saveFullReport, snoozePdf, togglePw, updatePwMeter
+            toggleAutoPdf, saveFullReport, snoozePdf, togglePw, updatePwMeter, showToast
         });
 
         const IDLE_MS = 30 * 60 * 1000;
@@ -2611,6 +2815,7 @@ service cloud.firestore {
         document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkAutoPdf(); });
 
         (async function boot() {
+            applyGlobalTheme(localStorage.getItem('godown:theme') || 'dark');
             let s = ls.get(K.session);
             const last = ls.get('godown:lastActive', 0);
             if (s && last && Date.now() - last > IDLE_MS) { ls.del(K.session); s = null; }
