@@ -134,8 +134,7 @@
         @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
         @media print { .no-print { display: none !important; } main { margin: 0 !important; padding: 0 !important; } }
     </style>
-<script type="module" src="./force-login-each-load.js"></script>
-<link rel="stylesheet" href="./warehouse-modern-theme.css">
+    <link rel="stylesheet" href="./warehouse-modern-theme.css">
 </head>
 <body class="text-slate-800 antialiased overflow-x-hidden selection:bg-indigo-100 selection:text-indigo-900">
 
@@ -205,7 +204,7 @@
                     <p id="signupHint" class="auth-hint hidden">After you create the account, your browser will offer to save this password. Choose <b>Save</b> to keep it in Google Password Manager.</p>
 
                     <button type="button" id="authForgotPassword" class="w-full text-right text-xs font-semibold text-emerald-700 hover:text-emerald-800 py-1">Forgot password?</button>
-                        <button type="submit" id="authSubmitBtn" class="btn-primary">Sign in</button>
+                    <button type="submit" id="authSubmitBtn" class="btn-primary">Sign in</button>
 
                     <div class="auth-or"><span>or</span></div>
                     <button type="button" onclick="handleQuickDemoLogin()" class="btn-ghost">
@@ -559,7 +558,7 @@
                                 </div>
                                 <div>
                                     <h2 class="font-bold text-slate-900 text-base">Daily Automatic PDF</h2>
-                                    <p class="text-xs text-slate-500">Dashboard + Inventory + Transactions, with rates &amp; values</p>
+                                    <p class="text-xs text-slate-500">Dashboard + Inventory + Transactions + Warehouse, with rates &amp; values</p>
                                 </div>
                             </div>
                             <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
@@ -782,7 +781,7 @@ service cloud.firestore {
                 </div>
                 <h3 id="dailyPdfTitle" class="font-bold text-slate-900 text-base">Daily report is ready</h3>
             </div>
-            <p class="text-sm text-slate-600">Save today's full PDF (Dashboard, Inventory and Transactions Log). If you skip it, I will ask again in 5 minutes.</p>
+            <p class="text-sm text-slate-600">Save today's full PDF (Dashboard, Inventory, Transactions Log and Warehouse). If you skip it, I will ask again in 5 minutes.</p>
             <div class="grid grid-cols-2 gap-2.5 pt-1">
                 <button type="button" onclick="snoozePdf()" class="py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200">Remind in 5 min</button>
                 <button type="button" onclick="saveFullReport()" class="py-2.5 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700">Save PDF</button>
@@ -930,7 +929,6 @@ service cloud.firestore {
         function escapeHtml(str) {
             return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         }
-        // Prevent CSV/Excel formula injection
         function safeCell(val) {
             const s = String(val ?? '');
             return /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
@@ -1048,7 +1046,7 @@ service cloud.firestore {
             const acct = accountId();
             idb.set(dataKey(acct), payload).then(ok => {
                 if (!ok) showToast('Device storage is full or blocked. Download a backup now!', 'error');
-                else ls.set('godown:syncPing:' + acct, Date.now());     // ping other tabs only AFTER the data is really written
+                else ls.set('godown:syncPing:' + acct, Date.now());
             });
             scheduleSnapshot();
         }
@@ -1070,7 +1068,7 @@ service cloud.firestore {
         });
 
         function saveItem(item) {
-            if (!item.createdAt) {   // older items: treat the first stock entry as the date added
+            if (!item.createdAt) {
                 const prev = state.items.find(x => x.id === item.id);
                 const first = state.transactions.filter(t => t.itemId === item.id || t.sku === item.sku).map(t => Date.parse(t.createdAt)).filter(n => !isNaN(n)).sort((a, b) => a - b)[0];
                 item.createdAt = (prev && prev.createdAt) || first || Date.now();
@@ -1333,7 +1331,6 @@ service cloud.firestore {
                 if (!k.startsWith(prefix)) return;
                 const id = k.slice(prefix.length);
                 if (remote.has(id)) {
-                    // Only clear tombstone after Firestore confirms deletion
                     cloudDelete(kind, id).then(ok => {
                         if (ok) { delete state.tombstones[k]; persistLocal(); }
                     });
@@ -1451,7 +1448,6 @@ service cloud.firestore {
             if (!acc || !acc.hash) return false;
             if (acc.hash.startsWith('fnv$')) return fnvHash(pw, acc.salt) === acc.hash;
             if (acc.hash.startsWith('pbkdf2$')) return (await hashPassword(pw, acc.salt)) === acc.hash;
-            // Legacy unversioned hash compatibility
             const h = await hashPassword(pw, acc.salt);
             return h.endsWith('$' + acc.hash) || fnvHash(pw, acc.salt).endsWith('$' + acc.hash.replace(/^f/, ''));
         }
@@ -1500,13 +1496,12 @@ service cloud.firestore {
             note.className = 'pw-note ' + (ok ? 'good' : 'bad');
         }
 
-        // Ask the browser (Chrome / Edge / Android) to store the login in Google Password Manager.
         async function savePasswordToBrowser(email, password, name) {
             try {
                 if (window.PasswordCredential && navigator.credentials && navigator.credentials.store) {
                     await navigator.credentials.store(new PasswordCredential({ id: email, password, name: name || email }));
                 }
-            } catch (e) { /* unsupported or declined: the browser's own prompt may still appear */ }
+            } catch (e) { /* unsupported or declined */ }
         }
 
         const LOCK_KEY = 'godown:lock';
@@ -1551,7 +1546,6 @@ service cloud.firestore {
                         await sleep(Math.min(n, 5) * 400);
                         return showAuthError('Incorrect password. Check it, or use the one saved in Google Password Manager.');
                     }
-                    // Auto-upgrade legacy/weak hashes when crypto.subtle is available
                     if (window.crypto && crypto.subtle && !acc.hash.startsWith('pbkdf2$')) {
                         acc.salt = secureSalt();
                         acc.hash = await hashPassword(password, acc.salt);
@@ -1593,6 +1587,7 @@ service cloud.firestore {
             $('authScreen').classList.add('hidden');
             $('appShell').classList.remove('hidden');
             switchView('dashboard');
+            if (typeof window.syncWarehouseToApp === 'function') window.syncWarehouseToApp();
             updateSyncStatus();
             initCloud(sessionCreds);
             ls.set('godown:lastActive', Date.now());
@@ -1623,6 +1618,64 @@ service cloud.firestore {
         const getAutoPdf = () => ls.get(autoPdfKey(), { enabled: true, last: 0 });
         const setAutoPdf = (o) => ls.set(autoPdfKey(), o);
 
+        function getWarehouseDataForReport() {
+            if (typeof window.syncWarehouseToApp === 'function') {
+                try { window.syncWarehouseToApp(); } catch (e) { /* ignore */ }
+            }
+            if (typeof window.getWarehouseReportData === 'function') {
+                return window.getWarehouseReportData();
+            }
+            const baseKey = 'ssv_warehouse_v1';
+            const email = (window.GODOWN_OTP_VERIFIED_EMAIL || (state.profile && !state.profile.demo ? state.profile.email : '') || '').trim().toLowerCase();
+            let raw = null;
+            try {
+                raw = (email ? localStorage.getItem(`${baseKey}:${email}`) : null) || localStorage.getItem(baseKey);
+            } catch (e) { /* ignore */ }
+            const parsed = raw ? (() => { try { return JSON.parse(raw); } catch { return {}; } })() : {};
+            const inw = Array.isArray(parsed.inw) ? parsed.inw : [];
+            const out = Array.isArray(parsed.out) ? parsed.out : [];
+            const map = new Map();
+            inw.forEach(e => {
+                const k = String(e.item || '').trim().toLowerCase();
+                if (!k) return;
+                if (!map.has(k)) map.set(k, { item: String(e.item).trim(), inward: 0, outward: 0, stock: 0 });
+                const r = map.get(k);
+                r.inward += Number(e.qty || 0);
+                r.stock = Math.max(0, Math.round((r.inward - r.outward) * 1000) / 1000);
+            });
+            out.forEach(c => {
+                (Array.isArray(c.lines) ? c.lines : []).forEach(l => {
+                    const k = String(l.item || '').trim().toLowerCase();
+                    if (!k) return;
+                    if (!map.has(k)) map.set(k, { item: String(l.item).trim(), inward: 0, outward: 0, stock: 0 });
+                    const r = map.get(k);
+                    r.outward += Number(l.qty || 0);
+                    r.stock = Math.max(0, Math.round((r.inward - r.outward) * 1000) / 1000);
+                });
+            });
+            const stockRegister = Array.from(map.values()).sort((a, b) => a.item.localeCompare(b.item));
+            return {
+                companyName: String(parsed.companyName || 'SHREE SIDHI VINAYAKA WAREHOUSE').trim(),
+                whatsapp: String(parsed.whatsapp || '').trim(),
+                inw,
+                out,
+                stockRegister,
+                stats: {
+                    totalItems: stockRegister.length,
+                    totalInward: stockRegister.reduce((s, r) => s + r.inward, 0),
+                    totalOutward: stockRegister.reduce((s, r) => s + r.outward, 0),
+                    totalStock: stockRegister.reduce((s, r) => s + r.stock, 0),
+                    totalChallans: out.length
+                }
+            };
+        }
+
+        function formatWhDate(iso) {
+            if (!iso || typeof iso !== 'string') return '-';
+            const p = iso.split('-');
+            return p.length === 3 ? `${p[2]}-${p[1]}-${p[0]}` : iso;
+        }
+
         function buildFullReportPdf() {
             if (!window.jspdf || !window.jspdf.jsPDF) throw new Error('PDF library not loaded yet.');
             const pdf = new window.jspdf.jsPDF({ orientation: 'landscape' });
@@ -1648,9 +1701,11 @@ service cloud.firestore {
                 y = pdf.lastAutoTable.finalY + 10;
             };
 
-            pdf.setFontSize(18); pdf.setTextColor(15); pdf.text('Godown Pro - Full Report', 14, y); y += 7;
+            const wh = getWarehouseDataForReport();
+
+            pdf.setFontSize(18); pdf.setTextColor(15); pdf.text('Godown Pro - Full Stock & Warehouse Report', 14, y); y += 7;
             pdf.setFontSize(9); pdf.setTextColor(100);
-            pdf.text(`Generated: ${now.toLocaleString('en-IN')} | Account: ${state.profile ? (state.profile.demo ? 'Demo' : state.profile.email) : 'Godown Pro'}`, 14, y); y += 8;
+            pdf.text(`Generated: ${now.toLocaleString('en-IN')} | Account: ${state.profile ? (state.profile.demo ? 'Demo' : state.profile.email) : 'Godown Pro'} | Warehouse: ${wh.companyName}`, 14, y); y += 8;
 
             const units = state.items.reduce((s, i) => s + Number(i.quantity || 0), 0);
             const lowItems = state.items.filter(i => i.quantity > 0 && i.quantity <= (i.minStockLevel ?? 10));
@@ -1663,7 +1718,10 @@ service cloud.firestore {
                 ['Total Stock Value (Godown Valuation)', rs(totalValue)],
                 ['Low Stock Items', String(lowItems.length)],
                 ['Out of Stock Items', String(outItems.length)],
-                ['Transactions Logged', `${state.transactions.length} (IN: ${inCount}, OUT: ${state.transactions.length - inCount})`]
+                ['Transactions Logged', `${state.transactions.length} (IN: ${inCount}, OUT: ${state.transactions.length - inCount})`],
+                ['Warehouse Stock Register Items', String(wh.stats.totalItems)],
+                ['Warehouse Live Stock (Inward / Outward)', `${formatQty(wh.stats.totalStock)} (In: ${formatQty(wh.stats.totalInward)}, Out: ${formatQty(wh.stats.totalOutward)})`],
+                ['Warehouse Delivery Challans', String(wh.stats.totalChallans)]
             ]);
 
             pdf.addPage(); y = 18;
@@ -1675,6 +1733,34 @@ service cloud.firestore {
             heading('3. Transactions Log');
             const tx = state.transactions.map(txRow);
             table(TX_HEAD, tx.length ? tx : [['No transactions yet', '', '', '', '', '', '', '']], [16, 185, 129]);
+
+            pdf.addPage(); y = 18;
+            heading(`4. Warehouse Operations — ${wh.companyName}`);
+            const whStkRows = wh.stockRegister.map((r, idx) => [
+                String(idx + 1), r.item, formatQty(r.inward), formatQty(r.outward), formatQty(r.stock)
+            ]);
+            if (whStkRows.length) {
+                whStkRows.push(['', 'TOTAL', formatQty(wh.stats.totalInward), formatQty(wh.stats.totalOutward), formatQty(wh.stats.totalStock)]);
+            }
+            table(['Sr.', 'Warehouse Item', 'Total Inward', 'Total Outward', 'Live In Stock'], whStkRows.length ? whStkRows : [['-', 'No warehouse stock yet', '0', '0', '0']], [169, 74, 8]);
+
+            heading('4B. Warehouse Material Inward Entries');
+            const whInRows = wh.inw.slice().reverse().map((e, idx) => [
+                String(idx + 1), formatWhDate(e.date), e.item || '-', formatQty(e.qty)
+            ]);
+            table(['Sr.', 'Date', 'Item', 'Quantity'], whInRows.length ? whInRows : [['-', '-', 'No inward entries yet', '0']], [23, 112, 58]);
+
+            heading('4C. Warehouse Material Outward (Delivery Challans)');
+            const whOutRows = wh.out.slice().reverse().map((c) => {
+                const lines = Array.isArray(c.lines) ? c.lines : [];
+                const itemSummary = lines.map(l => `${l.item} (${formatQty(l.qty)})`).join(', ') || '-';
+                const totalQ = lines.reduce((s, l) => s + Number(l.qty || 0), 0);
+                return [
+                    c.no || '-', formatWhDate(c.date), c.party || '-', c.transport || '-',
+                    c.lr || '-', itemSummary, formatQty(totalQ), c.desc || '-'
+                ];
+            });
+            table(['Challan No.', 'Date', 'Party', 'Transport', 'LR No.', 'Items', 'Total Qty', 'Description'], whOutRows.length ? whOutRows : [['-', '-', 'No delivery challans yet', '-', '-', '-', '0', '-']], [180, 35, 24]);
 
             const pages = pdf.internal.getNumberOfPages();
             for (let p = 1; p <= pages; p++) {
@@ -1762,7 +1848,6 @@ service cloud.firestore {
         function openModal(id) { const el = $(id); el.classList.remove('hidden'); el.classList.add('flex'); }
         function closeModal(id) { const el = $(id); el.classList.add('hidden'); el.classList.remove('flex'); }
 
-        // Close topmost open modal on Escape
         document.addEventListener('keydown', (e) => {
             if (e.key !== 'Escape') return;
             for (const id of ['dailyPdfModal', 'confirmModal', 'stockModal', 'itemModal', 'viewItemModal']) {
@@ -2059,7 +2144,6 @@ service cloud.firestore {
             const firstTx = state.transactions.filter(t => t.itemId === item.id || t.sku === item.sku).map(t => t.createdAt).sort()[0];
             const addedIso = item.createdAt ? new Date(item.createdAt).toISOString() : firstTx;
             const added = addedIso ? formatDateTime(addedIso) : '-';
-            // "Edited" is shown only when the item really changed after it was added (edit or stock in/out)
             const addedMs = addedIso ? new Date(addedIso).getTime() : NaN;
             const wasEdited = item.createdAt && item.updatedAt && !isNaN(addedMs) && (item.updatedAt - addedMs) > 2000;
             const edited = wasEdited ? ` | Edited: ${formatDateTime(new Date(item.updatedAt).toISOString())}` : '';
@@ -2108,7 +2192,7 @@ service cloud.firestore {
                 quantity: roundQty($('itemQty').value),
                 minStockLevel: roundQty($('itemMin').value),
                 unitPrice: Math.max(0, parseFloat($('itemPrice').value) || 0),
-                createdAt: old ? old.createdAt : Date.now()   // saveItem fills the date for older items
+                createdAt: old ? old.createdAt : Date.now()
             };
             saveItem(item);
 
@@ -2169,24 +2253,64 @@ service cloud.firestore {
         }
 
         // =====================================================================
-        // 10. REPORTS, EXPORTS (FORMULA-SAFE) & BOOT
+        // 10. REPORTS, EXPORTS (FORMULA-SAFE), WAREHOUSE SYNC & BOOT
         // =====================================================================
         function downloadStockPdf(singleItemId = null) {
             try {
                 if (!window.jspdf || !window.jspdf.jsPDF) { window.print(); return; }
+                const wh = getWarehouseDataForReport();
                 const { jsPDF } = window.jspdf;
                 const pdf = new jsPDF({ orientation: 'landscape' });
                 const list = singleItemId ? state.items.filter(i => i.id === singleItemId) : state.items;
-                const rs = (n) => 'Rs. ' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
                 pdf.setFontSize(16); pdf.text('Godown Stock Report', 14, 18);
                 pdf.setFontSize(9); pdf.setTextColor(100);
                 pdf.text(`Generated: ${new Date().toLocaleString('en-IN')} | Account: ${state.profile?.email || 'Godown Pro'}`, 14, 25);
                 const rows = list.map(i => [i.sku, i.name, i.category || '-', i.location || '-', `${formatQty(i.quantity)} ${i.unit}`, getItemStatus(i).label]);
                 const totalStock = list.reduce((s, i) => s + Number(i.quantity || 0), 0);
-                pdf.autoTable({ startY: 31, head: [['SKU', 'Item Name', 'Category', 'Location', 'Qty', 'Status']], body: rows, theme: 'grid', headStyles: { fillColor: [31, 119, 111] }, styles: { fontSize: 8.5 } });
-                const y = (pdf.lastAutoTable ? pdf.lastAutoTable.finalY : 40) + 10;
+                pdf.autoTable({ startY: 31, head: [['SKU', 'Item Name', 'Category', 'Location', 'Qty', 'Status']], body: rows.length ? rows : [['-', 'No items yet', '-', '-', '0', '-']], theme: 'grid', headStyles: { fillColor: [31, 119, 111] }, styles: { fontSize: 8.5 } });
+                let y = (pdf.lastAutoTable ? pdf.lastAutoTable.finalY : 40) + 10;
                 pdf.setFontSize(11); pdf.setTextColor(15);
                 pdf.text(`Total Items: ${list.length}   |   Total Stock: ${formatQty(totalStock)}`, 14, y);
+
+                if (!singleItemId && (wh.stockRegister.length || wh.out.length)) {
+                    pdf.addPage();
+                    let wy = 18;
+                    pdf.setFontSize(14); pdf.setTextColor(31, 119, 111);
+                    pdf.text(`Warehouse Stock Register — ${wh.companyName}`, 14, wy); wy += 5;
+                    const whStkRows = wh.stockRegister.map((r, idx) => [
+                        String(idx + 1), r.item, formatQty(r.inward), formatQty(r.outward), formatQty(r.stock)
+                    ]);
+                    if (whStkRows.length) {
+                        whStkRows.push(['', 'TOTAL', formatQty(wh.stats.totalInward), formatQty(wh.stats.totalOutward), formatQty(wh.stats.totalStock)]);
+                    }
+                    pdf.autoTable({
+                        startY: wy,
+                        head: [['Sr.', 'Warehouse Item', 'Total Inward', 'Total Outward', 'Live In Stock']],
+                        body: whStkRows.length ? whStkRows : [['-', 'No warehouse stock yet', '0', '0', '0']],
+                        theme: 'grid', headStyles: { fillColor: [169, 74, 8] }, styles: { fontSize: 8.5 }
+                    });
+                    wy = (pdf.lastAutoTable ? pdf.lastAutoTable.finalY : wy) + 10;
+                    if (wh.out.length) {
+                        if (wy > pdf.internal.pageSize.getHeight() - 35) { pdf.addPage(); wy = 18; }
+                        pdf.setFontSize(13); pdf.setTextColor(31, 119, 111);
+                        pdf.text('Warehouse Delivery Challans (Outward)', 14, wy); wy += 4;
+                        const whOutRows = wh.out.slice().reverse().map(c => {
+                            const lines = Array.isArray(c.lines) ? c.lines : [];
+                            const totalQ = lines.reduce((s, l) => s + Number(l.qty || 0), 0);
+                            return [
+                                c.no || '-', formatWhDate(c.date), c.party || '-', c.transport || '-',
+                                c.lr || '-', lines.map(l => `${l.item} (${formatQty(l.qty)})`).join(', ') || '-', formatQty(totalQ)
+                            ];
+                        });
+                        pdf.autoTable({
+                            startY: wy,
+                            head: [['Challan No.', 'Date', 'Party', 'Transport', 'LR No.', 'Items', 'Total Qty']],
+                            body: whOutRows,
+                            theme: 'grid', headStyles: { fillColor: [180, 35, 24] }, styles: { fontSize: 8.5 }
+                        });
+                    }
+                }
+
                 pdf.save(`godown-stock-${stampDate()}.pdf`);
                 showToast('Stock PDF downloaded!', 'success');
             } catch (err) { showToast('PDF export error: ' + err.message, 'error'); }
@@ -2195,9 +2319,9 @@ service cloud.firestore {
         function downloadTransactionsPdf() {
             try {
                 if (!window.jspdf || !window.jspdf.jsPDF) { window.print(); return; }
+                getWarehouseDataForReport();
                 const { jsPDF } = window.jspdf;
                 const pdf = new jsPDF({ orientation: 'landscape' });
-                const rs = (n) => 'Rs. ' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
                 pdf.setFontSize(16); pdf.text('Godown Stock IN / OUT Ledger', 14, 18);
                 pdf.setFontSize(9); pdf.setTextColor(100); pdf.text(`Generated: ${new Date().toLocaleString('en-IN')}`, 14, 25);
                 const rows = state.transactions.map(t => [formatDateTime(t.createdAt), t.sku || '-', t.itemName, t.type, formatQty(t.quantity), t.note || '-']);
@@ -2247,6 +2371,45 @@ service cloud.firestore {
                 const wsTx = XLSX.utils.json_to_sheet(txRows.length ? txRows : [{ 'Date & Time': 'No transactions recorded yet' }]);
                 wsTx['!cols'] = [{ wch: 22 }, { wch: 12 }, { wch: 30 }, { wch: 15 }, { wch: 12 }, { wch: 15 }, { wch: 32 }];
                 XLSX.utils.book_append_sheet(wb, wsTx, 'Transactions Ledger');
+
+                const wh = getWarehouseDataForReport();
+                const whStockRows = wh.stockRegister.map((r, idx) => ({
+                    'Sr.': idx + 1,
+                    'Warehouse Item': safeCell(r.item),
+                    'Total Inward': Number(r.inward || 0),
+                    'Total Outward': Number(r.outward || 0),
+                    'Live In Stock': Number(r.stock || 0)
+                }));
+                const wsWhStock = XLSX.utils.json_to_sheet(whStockRows.length ? whStockRows : [{ 'Warehouse Item': 'No warehouse stock yet' }]);
+                wsWhStock['!cols'] = [{ wch: 6 }, { wch: 30 }, { wch: 14 }, { wch: 14 }, { wch: 14 }];
+                XLSX.utils.book_append_sheet(wb, wsWhStock, 'Warehouse Stock');
+
+                const whInRows = wh.inw.map((e, idx) => ({
+                    'Sr.': idx + 1,
+                    'Date': formatWhDate(e.date),
+                    'Item': safeCell(e.item),
+                    'Quantity': Number(e.qty || 0)
+                }));
+                const wsWhIn = XLSX.utils.json_to_sheet(whInRows.length ? whInRows : [{ 'Item': 'No warehouse inward entries yet' }]);
+                wsWhIn['!cols'] = [{ wch: 6 }, { wch: 14 }, { wch: 30 }, { wch: 12 }];
+                XLSX.utils.book_append_sheet(wb, wsWhIn, 'Warehouse Inward');
+
+                const whOutRows = wh.out.map(c => {
+                    const lines = Array.isArray(c.lines) ? c.lines : [];
+                    return {
+                        'Challan No.': safeCell(c.no),
+                        'Date': formatWhDate(c.date),
+                        'Party': safeCell(c.party),
+                        'Transport': safeCell(c.transport),
+                        'LR No.': safeCell(c.lr),
+                        'Items': safeCell(lines.map(l => `${l.item} (${formatQty(l.qty)})`).join(', ')),
+                        'Total Qty': lines.reduce((s, l) => s + Number(l.qty || 0), 0),
+                        'Description': safeCell(c.desc)
+                    };
+                });
+                const wsWhOut = XLSX.utils.json_to_sheet(whOutRows.length ? whOutRows : [{ 'Challan No.': 'No delivery challans yet' }]);
+                wsWhOut['!cols'] = [{ wch: 12 }, { wch: 14 }, { wch: 24 }, { wch: 20 }, { wch: 14 }, { wch: 36 }, { wch: 12 }, { wch: 24 }];
+                XLSX.utils.book_append_sheet(wb, wsWhOut, 'Warehouse Challans');
 
                 XLSX.writeFile(wb, `Godown_Data_${stampDate()}.xlsx`);
                 showToast('Excel workbook (.xlsx) downloaded!', 'success');
@@ -2316,6 +2479,114 @@ service cloud.firestore {
             finally { event.target.value = ''; }
         }
 
+        function applyWarehouseSync(payload) {
+            if (!state.profile || !payload) return;
+            const whItems = Array.isArray(payload.inventory) ? payload.inventory : [];
+            const whTxs = Array.isArray(payload.transactions) ? payload.transactions : [];
+            const now = Date.now();
+
+            // 1. Sync Warehouse items into Inventory Management
+            const keepWhItemIds = new Set();
+            const itemByKey = new Map();
+            state.items.forEach(it => itemByKey.set((it.name || '').trim().toLowerCase(), it));
+
+            const resolvedByWhId = new Map();
+            whItems.forEach(w => {
+                const k = (w.name || '').trim().toLowerCase();
+                if (!k) return;
+                const existing = state.items.find(i => i.id === w.id) || itemByKey.get(k);
+                const updated = existing
+                    ? { ...existing, name: w.name, quantity: roundQty(w.stock), updatedAt: now }
+                    : {
+                        id: w.id,
+                        sku: nextSku(),
+                        name: w.name,
+                        category: 'Warehouse',
+                        location: 'Main Godown',
+                        unit: 'Bags',
+                        quantity: roundQty(w.stock),
+                        minStockLevel: 10,
+                        unitPrice: 0,
+                        createdAt: now,
+                        updatedAt: now
+                    };
+
+                if (existing) {
+                    const idx = state.items.findIndex(i => i.id === existing.id);
+                    if (idx >= 0) state.items[idx] = updated;
+                } else {
+                    state.items.push(updated);
+                }
+
+                keepWhItemIds.add(updated.id);
+                resolvedByWhId.set(w.id, updated);
+                delete state.tombstones['items/' + updated.id];
+                cloudPush('items', updated);
+            });
+
+            // Remove warehouse-only items if deleted in Warehouse
+            state.items = state.items.filter(it => {
+                if (it.id.startsWith('wh-item-') && !keepWhItemIds.has(it.id)) {
+                    state.tombstones['items/' + it.id] = now;
+                    cloudDelete('items', it.id);
+                    return false;
+                }
+                return true;
+            });
+
+            // 2. Sync Warehouse inward & outward challans into Transactions Log
+            const keepWhTxIds = new Set();
+            whTxs.forEach(t => {
+                const linkedItem = resolvedByWhId.get(t.itemId) || state.items.find(i => (i.name || '').trim().toLowerCase() === (t.item || '').trim().toLowerCase());
+                const noteParts = t.type === 'IN'
+                    ? ['Warehouse Inward']
+                    : [
+                        t.challanNo ? `Challan #${t.challanNo}` : '',
+                        t.party || '',
+                        t.transport || '',
+                        t.lrNo ? `LR ${t.lrNo}` : '',
+                        t.description || ''
+                    ].filter(Boolean);
+
+                const createdAt = t.date ? new Date(t.date + 'T12:00:00').toISOString() : new Date().toISOString();
+                const txObj = {
+                    id: t.id,
+                    itemId: linkedItem ? linkedItem.id : t.itemId,
+                    sku: linkedItem ? linkedItem.sku : 'WH',
+                    itemName: t.item,
+                    type: t.type === 'OUT' ? 'OUT' : 'IN',
+                    quantity: roundQty(t.qty),
+                    unitPrice: linkedItem ? linkedItem.unitPrice : 0,
+                    note: noteParts.join(' · ') || (t.type === 'IN' ? 'Warehouse Inward' : 'Warehouse Outward'),
+                    createdAt
+                };
+
+                const idx = state.transactions.findIndex(x => x.id === txObj.id);
+                if (idx >= 0) state.transactions[idx] = txObj;
+                else state.transactions.push(txObj);
+
+                keepWhTxIds.add(txObj.id);
+                delete state.tombstones['transactions/' + txObj.id];
+                cloudPush('transactions', txObj);
+            });
+
+            // Remove warehouse transactions if deleted in Warehouse
+            state.transactions = state.transactions.filter(tx => {
+                if ((tx.id.startsWith('wh-in-') || tx.id.startsWith('wh-out-')) && !keepWhTxIds.has(tx.id)) {
+                    state.tombstones['transactions/' + tx.id] = now;
+                    cloudDelete('transactions', tx.id);
+                    return false;
+                }
+                return true;
+            });
+
+            sortState();
+            persistLocal();
+            renderAll();
+        }
+
+        window.addEventListener('godown:warehouse-synced', (e) => applyWarehouseSync(e.detail));
+
         Object.assign(window, {
             setAuthTab, handleAuthSubmit, handleQuickDemoLogin, handleLogout, toggleSidebar, switchView, openModal, closeModal,
             debouncedRenderInventory, resetInvPageAndRender, loadMoreInventory, setTxFilter, loadMoreTx,
@@ -2350,9 +2621,8 @@ service cloud.firestore {
             updateSyncStatus();
         })();
     </script>
-<script type="module" src="./firebase-auth-bridge.js"></script>
+    <script type="module" src="./firebase-auth-bridge.js"></script>
     <script type="module" src="./warehouse-sync-bridge.js"></script>
-<script type="module" src="./warehouse-operations.js"></script>
-<script type="module" src="./warehouse-operations.js"></script>
+    <script type="module" src="./warehouse-operations.js"></script>
 </body>
 </html>
