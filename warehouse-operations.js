@@ -26,11 +26,19 @@ function currentStorageKey() {
   return STORAGE_PREFIX;
 }
 
+function defaultTheme() {
+  try {
+    return localStorage.getItem('godown:theme') === 'light' ? 'light' : 'dark';
+  } catch {
+    return 'dark';
+  }
+}
+
 function defaultData() {
   return {
     companyName: DEFAULT_COMPANY,
     whatsapp: DEFAULT_WA,
-    theme: 'light',
+    theme: defaultTheme(),
     inw: [],
     out: []
   };
@@ -45,7 +53,7 @@ function loadData() {
     return {
       companyName: String(parsed.companyName || DEFAULT_COMPANY).trim() || DEFAULT_COMPANY,
       whatsapp: String(parsed.whatsapp || DEFAULT_WA).replace(/[^\d]/g, '') || DEFAULT_WA,
-      theme: parsed.theme === 'dark' ? 'dark' : 'light',
+      theme: parsed.theme === 'light' || parsed.theme === 'dark' ? parsed.theme : defaultTheme(),
       inw: Array.isArray(parsed.inw) ? parsed.inw : [],
       out: Array.isArray(parsed.out) ? parsed.out : []
     };
@@ -53,6 +61,7 @@ function loadData() {
     return base;
   }
 }
+
 function saveData(data) {
   try {
     localStorage.setItem(currentStorageKey(), JSON.stringify(data));
@@ -65,7 +74,13 @@ function saveData(data) {
 }
 
 function applyTheme(theme) {
-  document.documentElement.setAttribute('data-wh-theme', theme === 'dark' ? 'dark' : 'light');
+  const t = theme === 'light' ? 'light' : 'dark';
+  if (typeof window.applyGlobalTheme === 'function') {
+    window.applyGlobalTheme(t);
+  } else {
+    document.documentElement.setAttribute('data-theme', t);
+    document.documentElement.setAttribute('data-wh-theme', t);
+  }
 }
 
 function esc(str) {
@@ -193,6 +208,10 @@ function buildLedger(data, itemName) {
 }
 
 function notify(message, isError = false) {
+  if (typeof window.showToast === 'function') {
+    window.showToast(message, isError ? 'error' : 'success');
+    return;
+  }
   const toast = byId('toast');
   const inner = byId('toastInner');
   const msg = byId('toastMessage');
@@ -544,6 +563,7 @@ function renderItemMaster(data) {
 
 function renderSettings(data) {
   const backupJson = JSON.stringify({ inw: data.inw, out: data.out });
+  const currentTheme = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
   return `
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-4">
@@ -562,8 +582,8 @@ function renderSettings(data) {
         <div>
           <label for="whSetTheme" class="block text-xs font-semibold text-slate-600 mb-1">Display Theme</label>
           <select id="whSetTheme" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl bg-white outline-none focus:ring-2 focus:ring-indigo-500">
-            <option value="light" ${data.theme !== 'dark' ? 'selected' : ''}>Light (Paper &amp; Ink-Green)</option>
-            <option value="dark" ${data.theme === 'dark' ? 'selected' : ''}>Dark Mode</option>
+            <option value="dark" ${currentTheme === 'dark' ? 'selected' : ''}>Dark Mode (Arctic Glass)</option>
+            <option value="light" ${currentTheme === 'light' ? 'selected' : ''}>Light Mode (Frosted Ice)</option>
           </select>
         </div>
         <button type="button" data-action="save-settings" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition">
@@ -589,7 +609,6 @@ function renderWarehouseView() {
   const host = byId('view-warehouse');
   if (!host) return;
   const data = loadData();
-  applyTheme(data.theme);
 
   let body = '';
   if (activeSubTab === 'inw') body = renderInward(data);
@@ -810,7 +829,7 @@ function handleAction(event) {
   if (action === 'save-settings') {
     const companyName = (byId('whSetCompany')?.value || '').trim() || DEFAULT_COMPANY;
     const whatsapp = (byId('whSetWa')?.value || '').replace(/[^\d]/g, '') || DEFAULT_WA;
-    const theme = byId('whSetTheme')?.value === 'dark' ? 'dark' : 'light';
+    const theme = byId('whSetTheme')?.value === 'light' ? 'light' : 'dark';
     data.companyName = companyName;
     data.whatsapp = whatsapp;
     data.theme = theme;
@@ -867,6 +886,7 @@ function installWarehouseModule() {
   const navBtn = document.createElement('button');
   navBtn.type = 'button';
   navBtn.id = 'nav-warehouse';
+  navBtn.title = 'Warehouse';
   navBtn.className = 'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-slate-300 hover:bg-slate-800 hover:text-white';
   navBtn.innerHTML = `
     <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -894,10 +914,10 @@ function installWarehouseModule() {
 
   const overlay = document.createElement('div');
   overlay.id = 'whPrintOverlay';
-  overlay.className = 'hidden fixed inset-0 z-[80] bg-slate-100 overflow-y-auto p-4';
+  overlay.className = 'hidden fixed inset-0 z-[80] bg-slate-950/80 backdrop-blur-sm overflow-y-auto p-4';
   overlay.innerHTML = `
     <div class="no-print max-w-[794px] mx-auto mb-3 flex items-center justify-between gap-2">
-      <button type="button" id="whPrintBack" class="px-4 py-2 rounded-xl text-sm font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50">← Back</button>
+      <button type="button" id="whPrintBack" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800 border border-white/15 text-white hover:bg-slate-700">← Back</button>
       <button type="button" id="whPrintNow" class="px-5 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm">Print A4</button>
     </div>
     <div id="whPrintSheet" class="wh-print-sheet"></div>`;
@@ -942,7 +962,6 @@ function installWarehouseModule() {
   }
 
   window.addEventListener('godown:otp-verified', () => {
-    applyTheme(loadData().theme);
     if (!section.classList.contains('hidden')) renderWarehouseView();
   });
   window.addEventListener('godown:logout', () => {
@@ -953,8 +972,6 @@ function installWarehouseModule() {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && printState) closePrintPreview();
   });
-
-  applyTheme(loadData().theme);
 }
 
 if (document.readyState === 'loading') {
