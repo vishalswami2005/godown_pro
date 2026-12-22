@@ -53,10 +53,12 @@ function loadData() {
     return base;
   }
 }
-
 function saveData(data) {
   try {
     localStorage.setItem(currentStorageKey(), JSON.stringify(data));
+    if (typeof window.syncWarehouseToApp === 'function') {
+      window.syncWarehouseToApp(data);
+    }
   } catch {
     notify('Could not save warehouse data to browser storage.', true);
   }
