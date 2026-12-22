@@ -10,9 +10,19 @@ function normalizeKey(name) {
   return String(name || '').trim().toLowerCase();
 }
 
+function getWarehouseStorageKey() {
+  const email = (window.GODOWN_OTP_VERIFIED_EMAIL || '').trim().toLowerCase();
+  if (email) return `${WAREHOUSE_KEY}:${email}`;
+  try {
+    const sess = JSON.parse(localStorage.getItem('godown:session') || 'null');
+    if (sess && sess.email && !sess.demo) return `${WAREHOUSE_KEY}:${sess.email.toLowerCase()}`;
+  } catch { /* ignore */ }
+  return WAREHOUSE_KEY;
+}
+
 function readWarehouseState() {
   try {
-    const raw = localStorage.getItem(WAREHOUSE_KEY);
+    const raw = localStorage.getItem(getWarehouseStorageKey()) || localStorage.getItem(WAREHOUSE_KEY);
     if (!raw) return { inw: [], out: [] };
     const parsed = JSON.parse(raw);
     return {
@@ -28,6 +38,8 @@ export function buildUnifiedGodownData(overrideData) {
   const source = overrideData || readWarehouseState();
   const inw = Array.isArray(source.inw) ? source.inw : [];
   const out = Array.isArray(source.out) ? source.out : [];
+  const itemMap = new Map();
+  const transactions = [];
 
   // 1. Process Material Inward -> Inventory + Transactions Log
   for (const entry of inw) {
@@ -36,8 +48,8 @@ export function buildUnifiedGodownData(overrideData) {
 
     if (!itemMap.has(k)) {
       itemMap.set(k, {
-        id: 'item_' + k.replace(/[^a-z0-9]+/g, '_'),
-        name: entry.item,
+        id: 'wh-item-' + k.replace(/[^a-z0-9]+/g, '_').slice(0, 48),
+        name: String(entry.item).trim(),
         inward: 0,
         outward: 0,
         stock: 0,
@@ -48,11 +60,12 @@ export function buildUnifiedGodownData(overrideData) {
     const rec = itemMap.get(k);
     const qty = Number(entry.qty) || 0;
     rec.inward += qty;
-    rec.stock = rec.inward - rec.outward;
+    rec.stock = Math.max(0, Math.round((rec.inward - rec.outward) * 1000) / 1000);
     if (entry.date && entry.date > rec.lastUpdated) rec.lastUpdated = entry.date;
 
     transactions.push({
-      id: 'in_' + entry.id,
+      id: 'wh-in-' + String(entry.id || '').replace(/[^A-Za-z0-9_-]/g, '-'),
+      itemId: rec.id,
       date: entry.date || '',
       type: 'IN',
       item: rec.name,
@@ -61,8 +74,7 @@ export function buildUnifiedGodownData(overrideData) {
       party: 'Material Inward',
       transport: '',
       lrNo: '',
-      description: 'Received into warehouse',
-      source: 'warehouse'
+      description: 'Warehouse Inward'
     });
   }
 
@@ -76,8 +88,8 @@ export function buildUnifiedGodownData(overrideData) {
 
       if (!itemMap.has(k)) {
         itemMap.set(k, {
-          id: 'item_' + k.replace(/[^a-z0-9]+/g, '_'),
-          name: line.item,
+          id: 'wh-item-' + k.replace(/[^a-z0-9]+/g, '_').slice(0, 48),
+          name: String(line.item).trim(),
           inward: 0,
           outward: 0,
           stock: 0,
@@ -88,11 +100,12 @@ export function buildUnifiedGodownData(overrideData) {
       const rec = itemMap.get(k);
       const qty = Number(line.qty) || 0;
       rec.outward += qty;
-      rec.stock = rec.inward - rec.outward;
+      rec.stock = Math.max(0, Math.round((rec.inward - rec.outward) * 1000) / 1000);
       if (challan.date && challan.date > rec.lastUpdated) rec.lastUpdated = challan.date;
 
       transactions.push({
-        id: `out_${challan.id}_${idx}`,
+        id: `wh-out-${String(challan.id || '').replace(/[^A-Za-z0-9_-]/g, '-')}-${idx}`,
+        itemId: rec.id,
         date: challan.date || '',
         type: 'OUT',
         item: rec.name,
@@ -101,19 +114,16 @@ export function buildUnifiedGodownData(overrideData) {
         party: challan.party || '',
         transport: challan.transport || '',
         lrNo: challan.lr || '',
-        description: challan.desc || '',
-        source: 'warehouse'
+        description: challan.desc || ''
       });
     }
   }
 
-  // Sort inventory A-Z and transactions newest-first
   const inventory = Array.from(itemMap.values()).sort((a, b) =>
     a.name.localeCompare(b.name)
   );
   transactions.sort((a, b) => String(b.date).localeCompare(String(a.date)));
 
-  // 3. Build Dashboard KPIs
   const dashboardStats = {
     totalItems: inventory.length,
     totalInward: inventory.reduce((sum, i) => sum + i.inward, 0),
@@ -138,15 +148,8 @@ export function syncWarehouseToApp(overrideData) {
     console.warn('Could not persist synced warehouse data:', err);
   }
 
-  // Notify Dashboard, Inventory Management, and Transactions Log to re-render
   window.dispatchEvent(new CustomEvent('godown:warehouse-synced', { detail: payload }));
   return payload;
 }
 
-// Expose globally so non-module scripts can also trigger it
 window.syncWarehouseToApp = syncWarehouseToApp;
-
-// Run initial sync on page load
-window.addEventListener('DOMContentLoaded', () => {
-  syncWarehouseToApp();
-});
