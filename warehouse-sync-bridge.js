@@ -1,10 +1,12 @@
 // warehouse-sync-bridge.js
-// Connects Warehouse (Inward / Outward) -> Inventory Management, Transactions Log, and Dashboard.
+// Connects Warehouse (Inward / Outward) -> Inventory Management, Transactions Log, Dashboard,
+// and Full Stock Report PDF / Excel exports.
 
 const WAREHOUSE_KEY = 'ssv_warehouse_v1';
 const INVENTORY_KEY = 'godown:inventory';
 const TRANSACTIONS_KEY = 'godown:transactions';
 const DASHBOARD_KEY = 'godown:dashboard_stats';
+const DEFAULT_COMPANY = 'SHREE SIDHI VINAYAKA WAREHOUSE';
 
 function normalizeKey(name) {
   return String(name || '').trim().toLowerCase();
@@ -23,14 +25,16 @@ function getWarehouseStorageKey() {
 function readWarehouseState() {
   try {
     const raw = localStorage.getItem(getWarehouseStorageKey()) || localStorage.getItem(WAREHOUSE_KEY);
-    if (!raw) return { inw: [], out: [] };
+    if (!raw) return { companyName: DEFAULT_COMPANY, whatsapp: '', inw: [], out: [] };
     const parsed = JSON.parse(raw);
     return {
+      companyName: String(parsed.companyName || DEFAULT_COMPANY).trim() || DEFAULT_COMPANY,
+      whatsapp: String(parsed.whatsapp || '').trim(),
       inw: Array.isArray(parsed.inw) ? parsed.inw : [],
       out: Array.isArray(parsed.out) ? parsed.out : []
     };
   } catch {
-    return { inw: [], out: [] };
+    return { companyName: DEFAULT_COMPANY, whatsapp: '', inw: [], out: [] };
   }
 }
 
@@ -137,6 +141,24 @@ export function buildUnifiedGodownData(overrideData) {
   return { inventory, transactions, dashboardStats };
 }
 
+export function getWarehouseReportData(overrideData) {
+  const raw = overrideData || readWarehouseState();
+  const unified = buildUnifiedGodownData(raw);
+  return {
+    companyName: String(raw.companyName || DEFAULT_COMPANY).trim() || DEFAULT_COMPANY,
+    whatsapp: String(raw.whatsapp || '').trim(),
+    inw: Array.isArray(raw.inw) ? raw.inw : [],
+    out: Array.isArray(raw.out) ? raw.out : [],
+    stockRegister: unified.inventory.map((i) => ({
+      item: i.name,
+      inward: i.inward,
+      outward: i.outward,
+      stock: i.stock
+    })),
+    stats: unified.dashboardStats
+  };
+}
+
 export function syncWarehouseToApp(overrideData) {
   const payload = buildUnifiedGodownData(overrideData);
 
@@ -153,3 +175,4 @@ export function syncWarehouseToApp(overrideData) {
 }
 
 window.syncWarehouseToApp = syncWarehouseToApp;
+window.getWarehouseReportData = getWarehouseReportData;
