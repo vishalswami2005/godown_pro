@@ -1412,7 +1412,15 @@ service cloud.firestore {
                     const [appM, authM, fsM] = await Promise.all([
                         import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-firestore.js')
                     ]);
-                    const app = appM.getApps().length ? appM.getApp() : appM.initializeApp(getCloudConfig());
+                    // After same-tab F5 refresh, re-attach to the named auth-bridge app whose browserSessionPersistence kept the user signed in
+                    let tabVerifiedEmail = '';
+                    try { tabVerifiedEmail = (sessionStorage.getItem('godown:tabVerified') || '').trim().toLowerCase(); } catch (e) { /* ignore */ }
+                    const useBridgeApp = !ENV_CFG && state.profile && !state.profile.demo && tabVerifiedEmail && tabVerifiedEmail === state.profile.email.toLowerCase();
+                    const appName = useBridgeApp ? 'godown-auth-bridge' : undefined;
+                    const existing = appName
+                        ? appM.getApps().find(a => a.name === appName)
+                        : appM.getApps().find(a => a.name === '[DEFAULT]');
+                    const app = existing || (appName ? appM.initializeApp(getCloudConfig(), appName) : appM.initializeApp(getCloudConfig()));
                     cloud.auth = authM.getAuth(app);
                     try {
                         cloud.db = fsM.initializeFirestore(app, { localCache: fsM.persistentLocalCache({ tabManager: fsM.persistentMultipleTabManager() }) });
