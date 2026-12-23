@@ -11,6 +11,7 @@ let selectedMasterItem = '';
 let draftLines = [];
 let draftOutForm = null;
 let printState = null;
+let lastInwardDate = '';
 
 function byId(id) {
   return document.getElementById(id);
@@ -21,7 +22,8 @@ function currentStorageKey() {
   if (email) return `${STORAGE_PREFIX}:${email}`;
   try {
     const sess = JSON.parse(localStorage.getItem('godown:session') || 'null');
-    if (sess && sess.email && !sess.demo) return `${STORAGE_PREFIX}:${sess.email.toLowerCase()}`;
+    if (sess && sess.demo) return `${STORAGE_PREFIX}:__demo__`;
+    if (sess && sess.email) return `${STORAGE_PREFIX}:${String(sess.email).trim().toLowerCase()}`;
   } catch { /* ignore */ }
   return STORAGE_PREFIX;
 }
@@ -47,9 +49,11 @@ function defaultData() {
 function loadData() {
   const base = defaultData();
   try {
-    const raw = localStorage.getItem(currentStorageKey()) || localStorage.getItem(STORAGE_PREFIX);
+    // Never fall back to unscoped STORAGE_PREFIX for authenticated/demo sessions (prevents cross-user leakage)
+    const raw = localStorage.getItem(currentStorageKey());
     if (!raw) return base;
     const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return base;
     return {
       companyName: String(parsed.companyName || DEFAULT_COMPANY).trim() || DEFAULT_COMPANY,
       whatsapp: String(parsed.whatsapp || DEFAULT_WA).replace(/[^\d]/g, '') || DEFAULT_WA,
@@ -99,15 +103,35 @@ function todayISO() {
   return local.toISOString().slice(0, 10);
 }
 
+function safeDateISO(val) {
+  const s = String(val || '').trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+    const parsed = new Date(s + 'T00:00:00');
+    if (!Number.isNaN(parsed.getTime())) return s;
+  }
+  return todayISO();
+}
+
 function formatDateIN(iso) {
   if (!iso || typeof iso !== 'string') return '—';
   const parts = iso.split('-');
-  if (parts.length !== 3) return iso;
-  return `${parts[2]}-${parts[1]}-${parts[0]}`;
+  if (parts.length !== 3) return esc(iso);
+  return esc(`${parts[2]}-${parts[1]}-${parts[0]}`);
 }
 
 function uid() {
-  return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  if (window.crypto && crypto.getRandomValues) {
+    const bytes = new Uint8Array(6);
+    crypto.getRandomValues(bytes);
+    return Date.now().toString(36) + Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+function round3(val) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return 0;
+  return Math.round(n * 1000) / 1000;
 }
 
 function roundQty(val) {
@@ -117,7 +141,8 @@ function roundQty(val) {
 }
 
 function fmtQty(val) {
-  return Number(val || 0).toLocaleString('en-IN', { maximumFractionDigits: 3 });
+  const n = round3(val);
+  return (Object.is(n, -0) ? 0 : n).toLocaleString('en-IN', { maximumFractionDigits: 3 });
 }
 
 function normKey(name) {
@@ -125,18 +150,52 @@ function normKey(name) {
 }
 
 function getAllItems(data) {
-  const map = {};
-  data.inw.forEach((e) => {
+  const map = new Map();
+  (data.inw || []).forEach((e) => {
+    if (!e || typeof e !== 'object') return;
     const k = normKey(e.item);
-    if (k && !map[k]) map[k] = e.item.trim();
+    if (k && !map.has(k)) map.set(k, String(e.item).trim());
   });
-  return Object.keys(map).sort().map((k) => map[k]);
+  (data.out || []).forEach((c) => {
+    if (!c || typeof c !== 'object') return;
+    (c.lines || []).forEach((l) => {
+      if (!l || typeof l !== 'object') return;
+      const k = normKey(l.item);
+      if (k && !map.has(k)) map.set(k, String(l.item).trim());
+    });
+  });
+  return Array.from(map.values()).sort((a, b) => a.localeCompare(b));
+}
+
+function computeStockTotals(data) {
+  const totals = new Map();
+  const ensure = (name) => {
+    const k = normKey(name);
+    if (!k) return null;
+    if (!totals.has(k)) totals.set(k, { item: String(name).trim(), inQty: 0, outQty: 0, stock: 0 });
+    return totals.get(k);
+  };
+  (data.inw || []).forEach((e) => {
+    if (!e || typeof e !== 'object') return;
+    const rec = ensure(e.item);
+    if (rec) rec.inQty = round3(rec.inQty + roundQty(e.qty));
+  });
+  (data.out || []).forEach((c) => {
+    if (!c || typeof c !== 'object') return;
+    (c.lines || []).forEach((l) => {
+      if (!l || typeof l !== 'object') return;
+      const rec = ensure(l.item);
+      if (rec) rec.outQty = round3(rec.outQty + roundQty(l.qty));
+    });
+  });
+  totals.forEach((rec) => { rec.stock = round3(rec.inQty - rec.outQty); });
+  return totals;
 }
 
 function totalIn(data, itemName) {
   const k = normKey(itemName);
   return roundQty(
-    data.inw.reduce((sum, e) => sum + (normKey(e.item) === k ? Number(e.qty || 0) : 0), 0)
+    data.inw.reduce((sum, e) => sum + (e && normKey(e.item) === k ? roundQty(e.qty) : 0), 0)
   );
 }
 
@@ -144,16 +203,15 @@ function totalOut(data, itemName) {
   const k = normKey(itemName);
   let sum = 0;
   data.out.forEach((c) => {
-    (c.lines || []).forEach((l) => {
-      if (normKey(l.item) === k) sum += Number(l.qty || 0);
+    (c && c.lines || []).forEach((l) => {
+      if (l && normKey(l.item) === k) sum += roundQty(l.qty);
     });
   });
   return roundQty(sum);
 }
 
 function liveStock(data, itemName) {
-  const diff = totalIn(data, itemName) - totalOut(data, itemName);
-  return Math.round(diff * 1000) / 1000;
+  return round3(totalIn(data, itemName) - totalOut(data, itemName));
 }
 
 function nextChallanNo(data) {
@@ -266,6 +324,7 @@ function renderSubTabs() {
 function renderInward(data) {
   const itemList = getAllItems(data);
   const recent = data.inw.slice().reverse().slice(0, 50);
+  const activeDate = lastInwardDate || todayISO();
   return `
     <div class="bg-white rounded-2xl p-4 sm:p-6 border border-slate-200/80 shadow-sm space-y-4">
       <div>
@@ -275,11 +334,11 @@ function renderInward(data) {
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
           <label for="whInDate" class="block text-xs font-semibold text-slate-600 mb-1">Date</label>
-          <input id="whInDate" type="date" value="${todayISO()}" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input id="whInDate" type="date" value="${esc(activeDate)}" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
         <div>
           <label for="whInItem" class="block text-xs font-semibold text-slate-600 mb-1">Item Name (pick or type new)</label>
-          <input id="whInItem" type="text" list="whInItemList" autocomplete="off" placeholder="e.g. Cement 50kg" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input id="whInItem" type="text" maxlength="160" list="whInItemList" autocomplete="off" placeholder="e.g. Cement 50kg" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500" />
           <datalist id="whInItemList">
             ${itemList.map((i) => `<option value="${esc(i)}"></option>`).join('')}
           </datalist>
@@ -306,10 +365,10 @@ function renderInward(data) {
             <table class="w-full text-left border-collapse text-sm">
               <thead>
                 <tr class="bg-slate-50 text-slate-500 text-xs border-b border-slate-200">
-                  <th class="py-3 px-4 font-semibold">Date</th>
-                  <th class="py-3 px-4 font-semibold">Item</th>
-                  <th class="py-3 px-4 font-semibold text-right">Qty</th>
-                  <th class="py-3 px-4 font-semibold text-right">Action</th>
+                  <th scope="col" class="py-3 px-4 font-semibold">Date</th>
+                  <th scope="col" class="py-3 px-4 font-semibold">Item</th>
+                  <th scope="col" class="py-3 px-4 font-semibold text-right">Qty</th>
+                  <th scope="col" class="py-3 px-4 font-semibold text-right">Action</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
@@ -329,7 +388,10 @@ function renderInward(data) {
 }
 
 function renderOutward(data) {
-  const available = getAllItems(data).filter((item) => liveStock(data, item) > 0);
+  const totals = computeStockTotals(data);
+  const available = Array.from(totals.values())
+    .filter((rec) => rec.stock > 0)
+    .sort((a, b) => a.item.localeCompare(b.item));
   const f = draftOutForm || {
     date: todayISO(),
     no: nextChallanNo(data),
@@ -353,34 +415,34 @@ function renderOutward(data) {
         </div>
         <div>
           <label for="whOutNo" class="block text-xs font-semibold text-slate-600 mb-1">Challan Number *</label>
-          <input id="whOutNo" type="text" value="${esc(f.no)}" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input id="whOutNo" type="text" maxlength="60" value="${esc(f.no)}" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
         <div>
           <label for="whOutParty" class="block text-xs font-semibold text-slate-600 mb-1">Party Name *</label>
-          <input id="whOutParty" type="text" value="${esc(f.party)}" placeholder="Receiver / Party name" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input id="whOutParty" type="text" maxlength="160" value="${esc(f.party)}" placeholder="Receiver / Party name" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
         <div>
           <label for="whOutTransport" class="block text-xs font-semibold text-slate-600 mb-1">Transport Name</label>
-          <input id="whOutTransport" type="text" value="${esc(f.transport)}" placeholder="Transport / Vehicle" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input id="whOutTransport" type="text" maxlength="160" value="${esc(f.transport)}" placeholder="Transport / Vehicle" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
         <div>
           <label for="whOutLr" class="block text-xs font-semibold text-slate-600 mb-1">LR Number</label>
-          <input id="whOutLr" type="text" value="${esc(f.lr)}" placeholder="LR No." class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input id="whOutLr" type="text" maxlength="80" value="${esc(f.lr)}" placeholder="LR No." class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
         <div>
           <label for="whOutDesc" class="block text-xs font-semibold text-slate-600 mb-1">Description</label>
-          <input id="whOutDesc" type="text" value="${esc(f.desc)}" placeholder="Remarks / Description" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input id="whOutDesc" type="text" maxlength="300" value="${esc(f.desc)}" placeholder="Remarks / Description" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
       </div>
 
       <div class="pt-2 border-t border-slate-100 space-y-2">
-        <label class="block text-xs font-semibold text-slate-600">Add Item from Live Stock</label>
+        <label for="whOutItem" class="block text-xs font-semibold text-slate-600">Add Item from Live Stock</label>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <select id="whOutItem" class="sm:col-span-2 px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl bg-white outline-none focus:ring-2 focus:ring-indigo-500">
             <option value="">${available.length ? 'Select item from stock...' : 'No stock available'}</option>
-            ${available.map((i) => `<option value="${esc(i)}">${esc(i)} (In stock: ${fmtQty(liveStock(data, i))})</option>`).join('')}
+            ${available.map((rec) => `<option value="${esc(rec.item)}">${esc(rec.item)} (In stock: ${fmtQty(rec.stock)})</option>`).join('')}
           </select>
-          <input id="whOutQty" type="number" min="0.001" step="any" inputmode="decimal" placeholder="Quantity" class="px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input id="whOutQty" type="number" min="0.001" step="any" inputmode="decimal" aria-label="Outward quantity" placeholder="Quantity" class="px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
         <button type="button" data-action="add-line" class="px-4 py-2 rounded-xl text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition">
           + Add Item to Challan
@@ -392,9 +454,9 @@ function renderOutward(data) {
           <table class="w-full text-left border-collapse text-sm">
             <thead>
               <tr class="bg-slate-50 text-slate-500 text-xs border-b border-slate-200">
-                <th class="py-2.5 px-4 font-semibold">Item</th>
-                <th class="py-2.5 px-4 font-semibold text-right">Qty</th>
-                <th class="py-2.5 px-4 font-semibold text-right">Action</th>
+                <th scope="col" class="py-2.5 px-4 font-semibold">Item</th>
+                <th scope="col" class="py-2.5 px-4 font-semibold text-right">Qty</th>
+                <th scope="col" class="py-2.5 px-4 font-semibold text-right">Action</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
@@ -427,16 +489,16 @@ function renderOutward(data) {
             <table class="w-full text-left border-collapse text-sm">
               <thead>
                 <tr class="bg-slate-50 text-slate-500 text-xs border-b border-slate-200">
-                  <th class="py-3 px-4 font-semibold">No.</th>
-                  <th class="py-3 px-4 font-semibold">Date</th>
-                  <th class="py-3 px-4 font-semibold">Party</th>
-                  <th class="py-3 px-4 font-semibold text-right">Total Qty</th>
-                  <th class="py-3 px-4 font-semibold text-right">Actions</th>
+                  <th scope="col" class="py-3 px-4 font-semibold">No.</th>
+                  <th scope="col" class="py-3 px-4 font-semibold">Date</th>
+                  <th scope="col" class="py-3 px-4 font-semibold">Party</th>
+                  <th scope="col" class="py-3 px-4 font-semibold text-right">Total Qty</th>
+                  <th scope="col" class="py-3 px-4 font-semibold text-right">Actions</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
                 ${saved.map((c) => {
-                  const total = (c.lines || []).reduce((s, l) => s + Number(l.qty || 0), 0);
+                  const total = round3((c.lines || []).reduce((s, l) => s + roundQty(l && l.qty), 0));
                   return `
                     <tr class="hover:bg-slate-50/70">
                       <td class="py-3 px-4 font-mono text-xs font-bold text-indigo-700">${esc(c.no)}</td>
@@ -457,7 +519,7 @@ function renderOutward(data) {
 }
 
 function renderStockRegister(data) {
-  const items = getAllItems(data);
+  const rows = Array.from(computeStockTotals(data).values()).sort((a, b) => a.item.localeCompare(b.item));
   return `
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
@@ -465,30 +527,30 @@ function renderStockRegister(data) {
           <h2 class="font-bold text-slate-900 text-base">Live Stock Register</h2>
           <p class="text-xs text-slate-500">Auto-calculated from inward and outward entries</p>
         </div>
-        ${items.length > 0 ? `
+        ${rows.length > 0 ? `
           <button type="button" data-action="print-stock" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition">
             A4 Print View
           </button>` : ''}
       </div>
-      ${items.length === 0
+      ${rows.length === 0
         ? '<p class="p-6 text-center text-sm text-slate-400">No stock yet. Add material in Material Inward.</p>'
         : `<div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-sm">
               <thead>
                 <tr class="bg-slate-50 text-slate-500 text-xs border-b border-slate-200">
-                  <th class="py-3 px-4 font-semibold">Item</th>
-                  <th class="py-3 px-4 font-semibold text-right">Inward</th>
-                  <th class="py-3 px-4 font-semibold text-right">Outward</th>
-                  <th class="py-3 px-4 font-semibold text-right">In Stock</th>
+                  <th scope="col" class="py-3 px-4 font-semibold">Item</th>
+                  <th scope="col" class="py-3 px-4 font-semibold text-right">Inward</th>
+                  <th scope="col" class="py-3 px-4 font-semibold text-right">Outward</th>
+                  <th scope="col" class="py-3 px-4 font-semibold text-right">In Stock</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
-                ${items.map((item) => `
+                ${rows.map((rec) => `
                   <tr class="hover:bg-slate-50/70">
-                    <td class="py-3 px-4 font-medium text-slate-900">${esc(item)}</td>
-                    <td class="py-3 px-4 text-right text-emerald-700 font-semibold">${fmtQty(totalIn(data, item))}</td>
-                    <td class="py-3 px-4 text-right text-orange-600 font-semibold">${fmtQty(totalOut(data, item))}</td>
-                    <td class="py-3 px-4 text-right font-bold text-slate-900">${fmtQty(liveStock(data, item))}</td>
+                    <td class="py-3 px-4 font-medium text-slate-900">${esc(rec.item)}</td>
+                    <td class="py-3 px-4 text-right text-emerald-700 font-semibold">${fmtQty(rec.inQty)}</td>
+                    <td class="py-3 px-4 text-right text-orange-600 font-semibold">${fmtQty(rec.outQty)}</td>
+                    <td class="py-3 px-4 text-right font-bold ${rec.stock < 0 ? 'text-rose-600' : 'text-slate-900'}">${fmtQty(rec.stock)}</td>
                   </tr>`).join('')}
               </tbody>
             </table>
@@ -631,8 +693,9 @@ function openPrintPreview(mode, id = null) {
     if (!c) return notify('Challan not found.', true);
     let total = 0;
     const rows = (c.lines || []).map((l, idx) => {
-      total += Number(l.qty || 0);
-      return `<tr><td>${idx + 1}</td><td>${esc(l.item)}</td><td class="num">${fmtQty(l.qty)}</td></tr>`;
+      const q = roundQty(l && l.qty);
+      total = round3(total + q);
+      return `<tr><td>${idx + 1}</td><td>${esc(l && l.item)}</td><td class="num">${fmtQty(q)}</td></tr>`;
     }).join('');
     sheetHtml += `
       <div class="wh-sheet-sub">DELIVERY CHALLAN</div></div>
@@ -653,14 +716,13 @@ function openPrintPreview(mode, id = null) {
       </table>
       <div class="wh-sheet-sign"><span>Receiver Sign</span><span>Authorised Sign</span></div>`;
   } else if (mode === 'st') {
-    const items = getAllItems(data);
+    const list = Array.from(computeStockTotals(data).values()).sort((a, b) => a.item.localeCompare(b.item));
     let sumIn = 0, sumOut = 0, sumStk = 0;
-    const rows = items.map((item, idx) => {
-      const i = totalIn(data, item);
-      const o = totalOut(data, item);
-      const s = liveStock(data, item);
-      sumIn += i; sumOut += o; sumStk += s;
-      return `<tr><td>${idx + 1}</td><td>${esc(item)}</td><td class="num">${fmtQty(i)}</td><td class="num">${fmtQty(o)}</td><td class="num"><strong>${fmtQty(s)}</strong></td></tr>`;
+    const rows = list.map((rec, idx) => {
+      sumIn = round3(sumIn + rec.inQty);
+      sumOut = round3(sumOut + rec.outQty);
+      sumStk = round3(sumStk + rec.stock);
+      return `<tr><td>${idx + 1}</td><td>${esc(rec.item)}</td><td class="num">${fmtQty(rec.inQty)}</td><td class="num">${fmtQty(rec.outQty)}</td><td class="num"><strong>${fmtQty(rec.stock)}</strong></td></tr>`;
     }).join('');
     sheetHtml += `
       <div class="wh-sheet-sub">STOCK REGISTER — As on ${formatDateIN(todayISO())}</div></div>
@@ -673,7 +735,7 @@ function openPrintPreview(mode, id = null) {
       </table>`;
   } else {
     const rows = buildLedger(data, selectedMasterItem).map((r) =>
-      `<tr><td>${formatDateIN(r.date)}</td><td>${r.type}</td><td>${esc(r.details)}</td><td class="num">${fmtQty(Math.abs(r.qty))}</td><td class="num">${fmtQty(r.balance)}</td></tr>`
+      `<tr><td>${formatDateIN(r.date)}</td><td>${esc(r.type)}</td><td>${esc(r.details)}</td><td class="num">${fmtQty(Math.abs(r.qty))}</td><td class="num">${fmtQty(r.balance)}</td></tr>`
     ).join('');
     sheetHtml += `
       <div class="wh-sheet-sub">ITEM LEDGER: ${esc(selectedMasterItem)} — As on ${formatDateIN(todayISO())}</div></div>
@@ -706,12 +768,58 @@ function shareWhatsApp(id) {
   if (c.desc) text += `\nDescription: ${c.desc}`;
   text += '\n\nItems:\n';
   (c.lines || []).forEach((l) => {
-    total += Number(l.qty || 0);
-    text += `- ${l.item}: ${fmtQty(l.qty)}\n`;
+    const q = roundQty(l && l.qty);
+    total = round3(total + q);
+    text += `- ${l.item}: ${fmtQty(q)}\n`;
   });
   text += `\nTotal quantity: ${fmtQty(total)}`;
   const waNum = (data.whatsapp || DEFAULT_WA).replace(/[^\d]/g, '');
-  window.open(`https://wa.me/${waNum}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+  window.open(`https://wa.me/${waNum}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+}
+
+function sanitizeBackupData(parsed) {
+  if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.inw) || !Array.isArray(parsed.out)) {
+    throw new Error('Backup must contain "inw" and "out" arrays.');
+  }
+  const seenIds = new Set();
+  const ensureUniqueId = (rawId) => {
+    const base = String(rawId || '').replace(/[^A-Za-z0-9_-]/g, '-').slice(0, 60);
+    let candidate = base || uid();
+    while (seenIds.has(candidate)) candidate = uid();
+    seenIds.add(candidate);
+    return candidate;
+  };
+  const inw = [];
+  for (const e of parsed.inw) {
+    if (!e || typeof e !== 'object') continue;
+    const item = String(e.item || '').trim().slice(0, 160);
+    const qty = roundQty(e.qty);
+    if (!item || qty <= 0) continue;
+    inw.push({ id: ensureUniqueId(e.id), date: safeDateISO(e.date), item, qty });
+  }
+  const out = [];
+  for (const c of parsed.out) {
+    if (!c || typeof c !== 'object') continue;
+    const lines = [];
+    for (const l of (Array.isArray(c.lines) ? c.lines : [])) {
+      if (!l || typeof l !== 'object') continue;
+      const item = String(l.item || '').trim().slice(0, 160);
+      const qty = roundQty(l.qty);
+      if (item && qty > 0) lines.push({ item, qty });
+    }
+    if (!lines.length) continue;
+    out.push({
+      id: ensureUniqueId(c.id),
+      date: safeDateISO(c.date),
+      no: String(c.no || '').trim().slice(0, 60) || String(out.length + 1),
+      party: String(c.party || '').trim().slice(0, 160) || 'Unknown Party',
+      transport: String(c.transport || '').trim().slice(0, 160),
+      lr: String(c.lr || '').trim().slice(0, 80),
+      desc: String(c.desc || '').trim().slice(0, 300),
+      lines
+    });
+  }
+  return { inw, out };
 }
 
 function handleAction(event) {
@@ -728,12 +836,13 @@ function handleAction(event) {
   }
 
   if (action === 'add-inward') {
-    const itemInput = (byId('whInItem')?.value || '').trim();
+    const itemInput = (byId('whInItem')?.value || '').trim().slice(0, 160);
     const qty = roundQty(byId('whInQty')?.value);
-    const date = byId('whInDate')?.value || todayISO();
+    const date = safeDateISO(byId('whInDate')?.value);
     if (!itemInput) return notify('Enter the item name.', true);
     if (qty <= 0) return notify('Enter a quantity greater than 0.', true);
     const existing = getAllItems(data).find((i) => normKey(i) === normKey(itemInput));
+    lastInwardDate = date;
     data.inw.push({ id: uid(), date, item: existing || itemInput, qty });
     saveData(data);
     notify('Material inward added.');
@@ -745,7 +854,7 @@ function handleAction(event) {
     const id = target.dataset.id;
     const entry = data.inw.find((x) => String(x.id) === String(id));
     if (!entry) return;
-    if (liveStock(data, entry.item) - Number(entry.qty || 0) < 0) {
+    if (round3(liveStock(data, entry.item) - roundQty(entry.qty)) < 0) {
       return notify('Cannot delete: stock would go below 0.', true);
     }
     data.inw = data.inw.filter((x) => String(x.id) !== String(id));
@@ -761,10 +870,10 @@ function handleAction(event) {
     const qty = roundQty(byId('whOutQty')?.value);
     if (!item) return notify('Select an item from stock.', true);
     if (qty <= 0) return notify('Enter a quantity greater than 0.', true);
-    const alreadyInDraft = draftLines.reduce((s, l) => s + (normKey(l.item) === normKey(item) ? l.qty : 0), 0);
+    const alreadyInDraft = round3(draftLines.reduce((s, l) => s + (normKey(l.item) === normKey(item) ? l.qty : 0), 0));
     const available = liveStock(data, item);
-    if (alreadyInDraft + qty > available) {
-      return notify(`Only ${fmtQty(Math.max(0, available - alreadyInDraft))} left in stock.`, true);
+    if (roundQty(alreadyInDraft + qty) > available) {
+      return notify(`Only ${fmtQty(Math.max(0, round3(available - alreadyInDraft)))} left in stock.`, true);
     }
     const found = draftLines.find((l) => normKey(l.item) === normKey(item));
     if (found) found.qty = roundQty(found.qty + qty);
@@ -794,12 +903,12 @@ function handleAction(event) {
     }
     const newChallan = {
       id: uid(),
-      date: f.date || todayISO(),
-      no: f.no,
-      party: f.party,
-      transport: f.transport,
-      lr: f.lr,
-      desc: f.desc,
+      date: safeDateISO(f.date),
+      no: f.no.slice(0, 60),
+      party: f.party.slice(0, 160),
+      transport: f.transport.slice(0, 160),
+      lr: f.lr.slice(0, 80),
+      desc: f.desc.slice(0, 300),
       lines: draftLines.map((l) => ({ item: l.item, qty: l.qty }))
     };
     data.out.push(newChallan);
@@ -827,8 +936,8 @@ function handleAction(event) {
   if (action === 'print-item') return openPrintPreview('it');
 
   if (action === 'save-settings') {
-    const companyName = (byId('whSetCompany')?.value || '').trim() || DEFAULT_COMPANY;
-    const whatsapp = (byId('whSetWa')?.value || '').replace(/[^\d]/g, '') || DEFAULT_WA;
+    const companyName = (byId('whSetCompany')?.value || '').trim().slice(0, 160) || DEFAULT_COMPANY;
+    const whatsapp = (byId('whSetWa')?.value || '').replace(/[^\d]/g, '').slice(0, 15) || DEFAULT_WA;
     const theme = byId('whSetTheme')?.value === 'light' ? 'light' : 'dark';
     data.companyName = companyName;
     data.whatsapp = whatsapp;
@@ -845,22 +954,31 @@ function handleAction(event) {
       navigator.clipboard.writeText(text).then(() => notify('Backup JSON copied!')).catch(() => notify('Copy failed.', true));
     } else {
       const ta = byId('whBackupText');
-      if (ta) { ta.select(); document.execCommand('copy'); notify('Backup JSON copied!'); }
+      if (ta) {
+        ta.select();
+        const ok = document.execCommand('copy');
+        notify(ok ? 'Backup JSON copied!' : 'Copy failed.', !ok);
+      }
     }
     return;
   }
 
   if (action === 'restore-backup') {
     try {
-      const parsed = JSON.parse(byId('whBackupText')?.value || '');
-      if (!Array.isArray(parsed.inw) || !Array.isArray(parsed.out)) throw new Error('Invalid format');
-      data.inw = parsed.inw;
-      data.out = parsed.out;
+      const raw = (byId('whBackupText')?.value || '').trim();
+      if (!raw) return notify('Paste backup JSON first.', true);
+      if (raw.length > 10 * 1024 * 1024) return notify('Backup text is too large (max 10 MB).', true);
+      const clean = sanitizeBackupData(JSON.parse(raw));
+      if (!window.confirm(`Restore ${clean.inw.length} inward entries and ${clean.out.length} challans? This replaces current warehouse data.`)) {
+        return;
+      }
+      data.inw = clean.inw;
+      data.out = clean.out;
       saveData(data);
-      notify('Warehouse data restored.');
+      notify(`Warehouse data restored (${clean.inw.length} inward, ${clean.out.length} challans).`);
       renderWarehouseView();
-    } catch {
-      notify('Backup text is not valid JSON.', true);
+    } catch (err) {
+      notify(err && err.message ? `Invalid backup: ${err.message}` : 'Backup text is not valid JSON.', true);
     }
   }
 }
@@ -902,12 +1020,12 @@ function installWarehouseModule() {
     const mBtn = document.createElement('button');
     mBtn.type = 'button';
     mBtn.id = 'mnav-warehouse';
-    mBtn.className = 'mnav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition text-slate-500';
+    mBtn.className = 'mnav-btn flex flex-col items-center justify-center gap-1 text-[10px] sm:text-[11px] font-semibold transition text-slate-500 min-w-0 px-0.5';
     mBtn.innerHTML = `
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" d="M3 10l9-6 9 6v10a1 1 0 01-1 1H4a1 1 0 01-1-1V10zm5 11v-6h8v6" />
       </svg>
-      <span>Warehouse</span>`;
+      <span class="truncate max-w-full">Warehouse</span>`;
     mBtn.addEventListener('click', () => window.switchView && window.switchView('warehouse'));
     mobileNavGrid.appendChild(mBtn);
   }
@@ -967,6 +1085,9 @@ function installWarehouseModule() {
   window.addEventListener('godown:logout', () => {
     draftLines = [];
     draftOutForm = null;
+    selectedMasterItem = '';
+    activeSubTab = 'inw';
+    lastInwardDate = '';
     closePrintPreview();
   });
   document.addEventListener('keydown', (e) => {
