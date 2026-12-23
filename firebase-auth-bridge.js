@@ -129,7 +129,7 @@ async function getFirebaseServices(config) {
       if (authModule.setPersistence && authModule.browserSessionPersistence) {
         try { await authModule.setPersistence(auth, authModule.browserSessionPersistence); } catch { /* ignore */ }
       }
-      return { auth, authModule };
+      return { app, auth, authModule };
     }).catch((error) => {
       firebaseServicesPromise = null;
       lastConfigKey = '';
@@ -306,13 +306,14 @@ async function beginPasswordAuth(event) {
   clearError();
   setStatus('');
 
+  let app;
   let auth;
   let authModule;
   let mustSignOutOnFailure = false;
   let needsRemoteUser = false;
   try {
     saveCloudConfigForAccount(email, firebaseConfig);
-    ({ auth, authModule } = await getFirebaseServices(firebaseConfig));
+    ({ app, auth, authModule } = await getFirebaseServices(firebaseConfig));
     const existingLocal = localAccount(email);
     let continuation;
 
@@ -351,8 +352,9 @@ async function beginPasswordAuth(event) {
 
     window.GODOWN_OTP_VERIFIED_EMAIL = null;
     window.GODOWN_FIREBASE_AUTH = null;
+    try { sessionStorage.removeItem('godown:tabVerified'); } catch { /* ignore */ }
     await postApi('/api/otp/send', { email, purpose: 'login' });
-    pendingAuth = { email, password, name, continuation, auth, authModule, mustSignOutOnFailure, needsRemoteUser };
+    pendingAuth = { email, password, name, continuation, app, auth, authModule, mustSignOutOnFailure, needsRemoteUser };
     showOtpPanel('login', email, 'Enter the six-digit sign-in code sent to this email address.');
     startResendCooldown(30);
     byId('authOtpCode')?.focus();
@@ -388,7 +390,8 @@ async function verifyLoginOtp() {
     if (!flow.auth.currentUser) throw new Error('Could not establish the Firebase account after OTP verification.');
     pendingAuth = null;
     window.GODOWN_OTP_VERIFIED_EMAIL = flow.email;
-    window.GODOWN_FIREBASE_AUTH = { auth: flow.auth, authModule: flow.authModule, email: flow.email };
+    window.GODOWN_FIREBASE_AUTH = { app: flow.app, auth: flow.auth, authModule: flow.authModule, email: flow.email };
+    try { sessionStorage.setItem('godown:tabVerified', flow.email); } catch { /* ignore */ }
     window.dispatchEvent(new CustomEvent('godown:otp-verified', { detail: { email: flow.email } }));
     restoreAuthForm('login');
     await flow.continuation();
@@ -561,6 +564,7 @@ if (typeof previousLogout === 'function') {
     const session = window.GODOWN_FIREBASE_AUTH;
     window.GODOWN_FIREBASE_AUTH = null;
     window.GODOWN_OTP_VERIFIED_EMAIL = null;
+    try { sessionStorage.removeItem('godown:tabVerified'); } catch { /* ignore */ }
     window.dispatchEvent(new Event('godown:logout'));
     if (session && session.auth && session.authModule) await signOutPending(session.auth, session.authModule);
     return previousLogout.apply(this, args);
