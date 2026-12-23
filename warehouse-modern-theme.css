@@ -423,6 +423,10 @@ nav[aria-label="Mobile navigation"] .text-indigo-600 { color: #38bdf8 !important
 :root[data-theme="dark"] #syncStatusPill.bg-rose-50,
 :root[data-theme="dark"] #cloudStatusBox.bg-rose-50 { background-color: rgba(244, 63, 94, 0.16) !important; border-color: rgba(251, 113, 133, 0.3) !important; color: #fda4af !important; }
 
+:root[data-theme="dark"] header #notifDropdown .bg-slate-50 { background-color: rgba(15, 30, 54, 0.72) !important; }
+:root[data-theme="dark"] header #notifDropdown .text-slate-900 { color: #f8fafc !important; }
+:root[data-theme="dark"] header #notifDropdown .text-slate-500 { color: #94a3b8 !important; }
+
 /* ---------- Inputs, Gradient Buttons, Modals & Animations ---------- */
 input:not([type="checkbox"]):not([type="radio"]),
 select,
@@ -432,6 +436,11 @@ textarea {
   color: var(--gp-text) !important;
   border-radius: 12px !important;
   transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+select option {
+  background-color: var(--gp-bg-2);
+  color: var(--gp-text);
 }
 
 input:not([type="checkbox"]):not([type="radio"]):focus,
@@ -798,11 +807,28 @@ main > section:not(.hidden) { animation: gpView 0.22s cubic-bezier(0.16, 1, 0.3,
 .wh-print-sheet h1 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: 0.02em; color: #0f172a; }
 .wh-print-sheet .wh-sheet-sub { margin-top: 4px; font-size: 13px; font-weight: 700; color: #374151; }
 .wh-print-sheet .wh-sheet-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; margin: 14px 0 16px; font-size: 13.5px; }
-.wh-print-sheet table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-.wh-print-sheet th, .wh-print-sheet td { border: 1px solid #374151; padding: 7px 9px; text-align: left; color: #111827; }
+.wh-print-sheet table { width: 100%; border-collapse: collapse; font-size: 13.5px; table-layout: fixed; }
+.wh-print-sheet th, .wh-print-sheet td { border: 1px solid #374151; padding: 7px 9px; text-align: left; color: #111827; word-break: break-word; overflow-wrap: anywhere; }
 .wh-print-sheet th { background: #f1f5f9; font-weight: 700; }
 .wh-print-sheet th.num, .wh-print-sheet td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .wh-print-sheet .wh-sheet-sign { display: flex; justify-content: space-between; margin-top: 64px; padding-top: 8px; font-weight: 600; }
+
+nav[aria-label="Mobile navigation"] .mnav-btn { min-width: 0; padding-left: 2px; padding-right: 2px; }
+nav[aria-label="Mobile navigation"] .mnav-btn span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-width: 390px) {
+  nav[aria-label="Mobile navigation"] .mnav-btn { font-size: 10px; }
+}
+
+@media (max-width: 768px) {
+  .gp-orb { filter: blur(42px); opacity: 0.28; }
+  .gp-frost-card,
+  main .bg-white.rounded-xl,
+  main .bg-white.rounded-2xl {
+    backdrop-filter: blur(10px) saturate(135%);
+    -webkit-backdrop-filter: blur(10px) saturate(135%);
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -811,8 +837,11 @@ main > section:not(.hidden) { animation: gpView 0.22s cubic-bezier(0.16, 1, 0.3,
 @page { size: A4; margin: 12mm; }
 
 @media print {
+  html, body { background: #ffffff !important; color: #111827 !important; }
   .no-print, .gp-ambient { display: none !important; }
   main { margin: 0 !important; padding: 0 !important; }
+  main .bg-white.rounded-xl,
+  main .bg-white.rounded-2xl { background: #ffffff !important; color: #111827 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
   body.wh-printing #authScreen,
   body.wh-printing #appShell,
   body.wh-printing #toast,
