@@ -2,6 +2,11 @@ node_modules/
 .env
 .env.*
 !.env.example
+.vercel/
+dist/
+serviceAccount*.json
+*.pem
+*.key
 npm-debug.log*
 .DS_Store
 Thumbs.db
