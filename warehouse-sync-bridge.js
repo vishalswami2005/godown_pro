@@ -12,21 +12,62 @@ function normalizeKey(name) {
   return String(name || '').trim().toLowerCase();
 }
 
+function round3(val) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return 0;
+  return Math.round(n * 1000) / 1000;
+}
+
+function safeQty(val) {
+  const n = Number(val);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.round(n * 1000) / 1000;
+}
+
+function shortHash(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h.toString(16).padStart(8, '0');
+}
+
+function itemIdFromKey(k) {
+  const slug = k.replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 48);
+  // Keep legacy ASCII slugs intact for compatibility; add hash suffix when truncated or non-ASCII
+  if (slug && slug.length === k.length && /^[a-z0-9_]+$/.test(slug)) {
+    return 'wh-item-' + slug;
+  }
+  return 'wh-item-' + (slug ? slug.slice(0, 38) + '-' : '') + shortHash(k);
+}
+
+function safeDateStr(val) {
+  const s = String(val || '').trim();
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '';
+}
+
 function getWarehouseStorageKey() {
   const email = (window.GODOWN_OTP_VERIFIED_EMAIL || '').trim().toLowerCase();
   if (email) return `${WAREHOUSE_KEY}:${email}`;
   try {
     const sess = JSON.parse(localStorage.getItem('godown:session') || 'null');
-    if (sess && sess.email && !sess.demo) return `${WAREHOUSE_KEY}:${sess.email.toLowerCase()}`;
+    if (sess && sess.demo) return `${WAREHOUSE_KEY}:__demo__`;
+    if (sess && sess.email) return `${WAREHOUSE_KEY}:${String(sess.email).trim().toLowerCase()}`;
   } catch { /* ignore */ }
   return WAREHOUSE_KEY;
 }
 
 function readWarehouseState() {
   try {
-    const raw = localStorage.getItem(getWarehouseStorageKey()) || localStorage.getItem(WAREHOUSE_KEY);
+    const key = getWarehouseStorageKey();
+    // Never fall back to unscoped WAREHOUSE_KEY for authenticated or demo sessions (prevents cross-user leakage)
+    const raw = localStorage.getItem(key);
     if (!raw) return { companyName: DEFAULT_COMPANY, whatsapp: '', inw: [], out: [] };
     const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') {
+      return { companyName: DEFAULT_COMPANY, whatsapp: '', inw: [], out: [] };
+    }
     return {
       companyName: String(parsed.companyName || DEFAULT_COMPANY).trim() || DEFAULT_COMPANY,
       whatsapp: String(parsed.whatsapp || '').trim(),
@@ -47,30 +88,32 @@ export function buildUnifiedGodownData(overrideData) {
 
   // 1. Process Material Inward -> Inventory + Transactions Log
   for (const entry of inw) {
+    if (!entry || typeof entry !== 'object') continue;
     const k = normalizeKey(entry.item);
     if (!k) continue;
+    const entryDate = safeDateStr(entry.date);
 
     if (!itemMap.has(k)) {
       itemMap.set(k, {
-        id: 'wh-item-' + k.replace(/[^a-z0-9]+/g, '_').slice(0, 48),
+        id: itemIdFromKey(k),
         name: String(entry.item).trim(),
         inward: 0,
         outward: 0,
         stock: 0,
-        lastUpdated: entry.date || ''
+        lastUpdated: entryDate
       });
     }
 
     const rec = itemMap.get(k);
-    const qty = Number(entry.qty) || 0;
-    rec.inward += qty;
-    rec.stock = Math.max(0, Math.round((rec.inward - rec.outward) * 1000) / 1000);
-    if (entry.date && entry.date > rec.lastUpdated) rec.lastUpdated = entry.date;
+    const qty = safeQty(entry.qty);
+    rec.inward = round3(rec.inward + qty);
+    rec.stock = round3(rec.inward - rec.outward);
+    if (entryDate && entryDate > rec.lastUpdated) rec.lastUpdated = entryDate;
 
     transactions.push({
-      id: 'wh-in-' + String(entry.id || '').replace(/[^A-Za-z0-9_-]/g, '-'),
+      id: 'wh-in-' + String(entry.id || shortHash(`${k}-${entryDate}-${qty}-${transactions.length}`)).replace(/[^A-Za-z0-9_-]/g, '-'),
       itemId: rec.id,
-      date: entry.date || '',
+      date: entryDate,
       type: 'IN',
       item: rec.name,
       qty,
@@ -84,41 +127,44 @@ export function buildUnifiedGodownData(overrideData) {
 
   // 2. Process Material Outward -> Inventory + Transactions Log
   for (const challan of out) {
+    if (!challan || typeof challan !== 'object') continue;
     const lines = Array.isArray(challan.lines) ? challan.lines : [];
+    const challanDate = safeDateStr(challan.date);
     for (let idx = 0; idx < lines.length; idx++) {
       const line = lines[idx];
+      if (!line || typeof line !== 'object') continue;
       const k = normalizeKey(line.item);
       if (!k) continue;
 
       if (!itemMap.has(k)) {
         itemMap.set(k, {
-          id: 'wh-item-' + k.replace(/[^a-z0-9]+/g, '_').slice(0, 48),
+          id: itemIdFromKey(k),
           name: String(line.item).trim(),
           inward: 0,
           outward: 0,
           stock: 0,
-          lastUpdated: challan.date || ''
+          lastUpdated: challanDate
         });
       }
 
       const rec = itemMap.get(k);
-      const qty = Number(line.qty) || 0;
-      rec.outward += qty;
-      rec.stock = Math.max(0, Math.round((rec.inward - rec.outward) * 1000) / 1000);
-      if (challan.date && challan.date > rec.lastUpdated) rec.lastUpdated = challan.date;
+      const qty = safeQty(line.qty);
+      rec.outward = round3(rec.outward + qty);
+      rec.stock = round3(rec.inward - rec.outward);
+      if (challanDate && challanDate > rec.lastUpdated) rec.lastUpdated = challanDate;
 
       transactions.push({
-        id: `wh-out-${String(challan.id || '').replace(/[^A-Za-z0-9_-]/g, '-')}-${idx}`,
+        id: `wh-out-${String(challan.id || shortHash(`${challan.no || ''}-${challanDate}-${transactions.length}`)).replace(/[^A-Za-z0-9_-]/g, '-')}-${idx}`,
         itemId: rec.id,
-        date: challan.date || '',
+        date: challanDate,
         type: 'OUT',
         item: rec.name,
         qty,
-        challanNo: challan.no || '',
-        party: challan.party || '',
-        transport: challan.transport || '',
-        lrNo: challan.lr || '',
-        description: challan.desc || ''
+        challanNo: String(challan.no || ''),
+        party: String(challan.party || ''),
+        transport: String(challan.transport || ''),
+        lrNo: String(challan.lr || ''),
+        description: String(challan.desc || '')
       });
     }
   }
@@ -130,9 +176,9 @@ export function buildUnifiedGodownData(overrideData) {
 
   const dashboardStats = {
     totalItems: inventory.length,
-    totalInward: inventory.reduce((sum, i) => sum + i.inward, 0),
-    totalOutward: inventory.reduce((sum, i) => sum + i.outward, 0),
-    totalStock: inventory.reduce((sum, i) => sum + i.stock, 0),
+    totalInward: round3(inventory.reduce((sum, i) => sum + i.inward, 0)),
+    totalOutward: round3(inventory.reduce((sum, i) => sum + i.outward, 0)),
+    totalStock: round3(inventory.reduce((sum, i) => sum + i.stock, 0)),
     totalChallans: out.length,
     totalTransactions: transactions.length,
     syncedAt: new Date().toISOString()
