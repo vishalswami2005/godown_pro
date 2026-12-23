@@ -8,9 +8,12 @@ const LOCAL_ACCOUNTS_KEY = 'godown:accounts';
 const AUTH_APP_NAME = 'godown-auth-bridge';
 
 let firebaseServicesPromise = null;
+let lastConfigKey = '';
 let submitBusy = false;
 let pendingAuth = null;
 let pendingResetEmail = null;
+let resendCooldownTimer = null;
+let resendCooldownUntil = 0;
 
 function byId(id) {
   return document.getElementById(id);
@@ -48,6 +51,14 @@ function localAccount(email) {
   return readAccounts()[email] || null;
 }
 
+function removeLocalMirror(email) {
+  const accounts = readAccounts();
+  if (Object.prototype.hasOwnProperty.call(accounts, email)) {
+    delete accounts[email];
+    try { localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(accounts)); } catch { /* ignore */ }
+  }
+}
+
 function fnvHash(password, salt) {
   let hash = 2166136261;
   const value = salt + password;
@@ -72,10 +83,10 @@ async function pbkdf2Hash(password, salt) {
 async function verifyLocalPassword(password, account) {
   if (!account || !account.hash || typeof account.salt !== 'string') return false;
   if (account.hash.startsWith('fnv$')) return fnvHash(password, account.salt) === account.hash;
+  if (!account.hash.startsWith('pbkdf2$')) return false;
   try {
     const hash = await pbkdf2Hash(password, account.salt);
-    if (account.hash.startsWith('pbkdf2$')) return hash === account.hash;
-    return hash.endsWith('$' + account.hash) || fnvHash(password, account.salt).endsWith('$' + account.hash.replace(/^f/, ''));
+    return hash === account.hash;
   } catch {
     return false;
   }
@@ -105,16 +116,23 @@ function configIsReady(config) {
 }
 
 async function getFirebaseServices(config) {
-  if (!firebaseServicesPromise) {
+  const cfgKey = `${config.projectId || ''}|${config.appId || ''}`;
+  if (!firebaseServicesPromise || lastConfigKey !== cfgKey) {
+    lastConfigKey = cfgKey;
     firebaseServicesPromise = Promise.all([
       import(FIREBASE_BASE + 'firebase-app.js'),
       import(FIREBASE_BASE + 'firebase-auth.js')
-    ]).then(([appModule, authModule]) => {
+    ]).then(async ([appModule, authModule]) => {
       const existing = appModule.getApps().find((app) => app.name === AUTH_APP_NAME);
       const app = existing || appModule.initializeApp(config, AUTH_APP_NAME);
-      return { auth: authModule.getAuth(app), authModule };
+      const auth = authModule.getAuth(app);
+      if (authModule.setPersistence && authModule.browserSessionPersistence) {
+        try { await authModule.setPersistence(auth, authModule.browserSessionPersistence); } catch { /* ignore */ }
+      }
+      return { auth, authModule };
     }).catch((error) => {
       firebaseServicesPromise = null;
+      lastConfigKey = '';
       throw error;
     });
   }
@@ -176,6 +194,7 @@ function showOtpPanel(kind, email, message) {
   const tabs = byId('authTabs');
   const code = byId('authOtpCode');
   const resetFields = byId('authResetPasswordFields');
+  const emailField = byId('authEmail');
   const passwordField = byId('authPassword')?.closest('.field');
   const confirmField = byId('signupConfirmGroup');
   const nameField = byId('signupNameGroup');
@@ -190,6 +209,15 @@ function showOtpPanel(kind, email, message) {
   byId('authSubmitBtn').textContent = kind === 'reset' ? 'Reset password' : 'Verify email code';
   code.required = true;
   code.value = '';
+  if (emailField) emailField.readOnly = true;
+  // Hide credential fields during both login and reset OTP steps so inputs cannot drift mid-flow
+  passwordField?.classList.add('hidden');
+  if (byId('authPassword')) byId('authPassword').required = false;
+  confirmField?.classList.add('hidden');
+  if (byId('authPassword2')) byId('authPassword2').required = false;
+  nameField?.classList.add('hidden');
+  signupHint?.classList.add('hidden');
+  byId('pwMeter')?.classList.add('hidden');
   if (resetFields) {
     resetFields.classList.toggle('hidden', kind !== 'reset');
     for (const id of ['authResetNewPassword', 'authResetConfirmPassword']) {
@@ -197,26 +225,52 @@ function showOtpPanel(kind, email, message) {
       if (input) input.required = kind === 'reset';
     }
   }
-  if (kind === 'reset') {
-    passwordField?.classList.add('hidden');
-    if (byId('authPassword')) byId('authPassword').required = false;
-    confirmField?.classList.add('hidden');
-    nameField?.classList.add('hidden');
-    signupHint?.classList.add('hidden');
-    byId('pwMeter')?.classList.add('hidden');
-  }
   setStatus('');
   clearError();
+}
+
+function stopResendCooldown() {
+  if (resendCooldownTimer) {
+    clearInterval(resendCooldownTimer);
+    resendCooldownTimer = null;
+  }
+  resendCooldownUntil = 0;
+  const btn = byId('authOtpResend');
+  if (btn) {
+    btn.disabled = false;
+    btn.textContent = 'Resend code';
+  }
+}
+
+function startResendCooldown(seconds = 30) {
+  stopResendCooldown();
+  resendCooldownUntil = Date.now() + seconds * 1000;
+  const btn = byId('authOtpResend');
+  if (!btn) return;
+  const tick = () => {
+    const left = Math.ceil((resendCooldownUntil - Date.now()) / 1000);
+    if (left <= 0) {
+      stopResendCooldown();
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = `Resend in ${left}s`;
+  };
+  tick();
+  resendCooldownTimer = setInterval(tick, 1000);
 }
 
 function restoreAuthForm(mode = 'login') {
   pendingAuth = null;
   pendingResetEmail = null;
+  stopResendCooldown();
   byId('authOtpPanel')?.classList.add('hidden');
   byId('authTabs')?.classList.remove('hidden');
   byId('authForgotPassword')?.classList.toggle('hidden', mode !== 'login');
   const code = byId('authOtpCode');
   if (code) { code.value = ''; code.required = false; }
+  const emailField = byId('authEmail');
+  if (emailField) emailField.readOnly = false;
   for (const id of ['authResetNewPassword', 'authResetConfirmPassword']) {
     const input = byId(id);
     if (input) { input.value = ''; input.required = false; }
@@ -287,7 +341,9 @@ async function beginPasswordAuth(event) {
           return runOriginalSubmit('login', email, password, name);
         };
       } catch (error) {
-        if (!existingLocal || !(await verifyLocalPassword(password, existingLocal))) throw error;
+        // Only migrate legacy local-only accounts when Firebase reports user-not-found (never bypass wrong-password / user-disabled / rate-limit)
+        const allowLegacyLocalFallback = error && error.code === 'auth/user-not-found';
+        if (!allowLegacyLocalFallback || !existingLocal || !(await verifyLocalPassword(password, existingLocal))) throw error;
         needsRemoteUser = true;
         continuation = () => runOriginalSubmit('login', email, password, name);
       }
@@ -298,6 +354,7 @@ async function beginPasswordAuth(event) {
     await postApi('/api/otp/send', { email, purpose: 'login' });
     pendingAuth = { email, password, name, continuation, auth, authModule, mustSignOutOnFailure, needsRemoteUser };
     showOtpPanel('login', email, 'Enter the six-digit sign-in code sent to this email address.');
+    startResendCooldown(30);
     byId('authOtpCode')?.focus();
   } catch (error) {
     if (mustSignOutOnFailure && auth && authModule) await signOutPending(auth, authModule);
@@ -311,6 +368,7 @@ async function beginPasswordAuth(event) {
 async function verifyLoginOtp() {
   if (!pendingAuth || submitBusy) return;
   const otp = (byId('authOtpCode')?.value || '').trim();
+  if (!/^\d{6}$/.test(otp)) return showError('Enter the 6-digit numeric code sent to your email.');
   const button = byId('authSubmitBtn');
   submitBusy = true;
   if (button) button.disabled = true;
@@ -322,7 +380,7 @@ async function verifyLoginOtp() {
       try {
         await flow.authModule.signInWithEmailAndPassword(flow.auth, flow.email, flow.password);
       } catch (error) {
-        if (!error || !['auth/user-not-found', 'auth/invalid-credential', 'auth/invalid-login-credentials'].includes(error.code)) throw error;
+        if (!error || error.code !== 'auth/user-not-found') throw error;
         const created = await flow.authModule.createUserWithEmailAndPassword(flow.auth, flow.email, flow.password);
         if (flow.name) await flow.authModule.updateProfile(created.user, { displayName: flow.name });
       }
@@ -335,7 +393,7 @@ async function verifyLoginOtp() {
     restoreAuthForm('login');
     await flow.continuation();
   } catch (error) {
-    showError(apiErrorMessage(error));
+    showError(error.status ? apiErrorMessage(error) : authErrorMessage(error));
   } finally {
     submitBusy = false;
     if (button) button.disabled = false;
@@ -343,7 +401,7 @@ async function verifyLoginOtp() {
 }
 
 async function resendOtp() {
-  if (submitBusy) return;
+  if (submitBusy || Date.now() < resendCooldownUntil) return;
   const email = pendingResetEmail || (pendingAuth && pendingAuth.email);
   const purpose = pendingResetEmail ? 'reset' : 'login';
   if (!email) return;
@@ -353,9 +411,9 @@ async function resendOtp() {
   try {
     await postApi('/api/otp/send', { email, purpose });
     byId('authOtpMessage').textContent = 'A new code was requested. Check your inbox and spam folder.';
+    startResendCooldown(30);
   } catch (error) {
     showError(apiErrorMessage(error));
-  } finally {
     if (button) button.disabled = false;
   }
 }
@@ -374,6 +432,7 @@ async function requestPasswordReset() {
     await postApi('/api/otp/send', { email, purpose: 'reset' });
     pendingResetEmail = email;
     showOtpPanel('reset', email, 'Enter the password reset code sent to this email, then choose a new password.');
+    startResendCooldown(30);
     byId('authResetNewPassword')?.focus();
   } catch (error) {
     showError(apiErrorMessage(error));
@@ -387,6 +446,7 @@ async function completePasswordReset() {
   const otp = (byId('authOtpCode')?.value || '').trim();
   const password = byId('authResetNewPassword')?.value || '';
   const confirmation = byId('authResetConfirmPassword')?.value || '';
+  if (!/^\d{6}$/.test(otp)) return showError('Enter the 6-digit numeric reset code.');
   if (password.length < 6) return showError('Choose a new password with at least 6 characters.');
   if (password !== confirmation) return showError('The new passwords do not match.');
 
@@ -397,9 +457,11 @@ async function completePasswordReset() {
   clearError();
   try {
     await postApi('/api/auth/password-reset', { email, otp, password });
+    // Drop any stale local mirror hash so the old password cannot remain cached on this device
+    removeLocalMirror(email);
     restoreAuthForm('login');
-    byId('authEmail').value = email;
-    byId('authPassword').value = password;
+    if (byId('authEmail')) byId('authEmail').value = email;
+    if (byId('authPassword')) byId('authPassword').value = '';
     setStatus('Password reset complete. Sign in with your new password.');
   } catch (error) {
     showError(apiErrorMessage(error));
@@ -460,7 +522,6 @@ function installAuthFlowUi() {
   status.className = 'auth-hint hidden';
   status.setAttribute('role', 'status');
 
-  submitButton.parentNode.insertBefore(forgot, submitButton);
   submitButton.parentNode.insertBefore(panel, submitButton);
   submitButton.parentNode.insertBefore(status, submitButton);
 
