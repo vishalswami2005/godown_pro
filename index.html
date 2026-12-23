@@ -40,9 +40,9 @@
         });
     </script>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js" integrity="sha384-fCAW/rDWORTbQXSiB7mOg0QtQ5c+r0f544y6XoKjuVva0nMBlCpNUjiFeG5iMdS3" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
     <link rel="stylesheet" href="./warehouse-modern-theme.css" />
 </head>
 <body class="antialiased overflow-x-hidden selection:bg-cyan-400/30 selection:text-white">
@@ -87,8 +87,8 @@
         <section class="auth-panel">
             <div class="auth-card">
                 <div id="authTabs" class="auth-tabs" role="tablist">
-                    <button type="button" id="tabLogin" role="tab" onclick="setAuthTab('login')" class="auth-tab is-active">Sign in</button>
-                    <button type="button" id="tabSignup" role="tab" onclick="setAuthTab('signup')" class="auth-tab">Create account</button>
+                    <button type="button" id="tabLogin" role="tab" aria-selected="true" onclick="setAuthTab('login')" class="auth-tab is-active">Sign in</button>
+                    <button type="button" id="tabSignup" role="tab" aria-selected="false" onclick="setAuthTab('signup')" class="auth-tab">Create account</button>
                 </div>
                 <h2 id="authHeading">Welcome back</h2>
                 <p id="authSub" class="auth-sub">Sign in to open your godown.</p>
@@ -101,11 +101,11 @@
 
                     <div id="signupNameGroup" class="field hidden">
                         <label for="authName">Your name or business name</label>
-                        <input id="authName" name="name" type="text" autocomplete="name" placeholder="e.g. Sharma Trading Co." />
+                        <input id="authName" name="name" type="text" maxlength="120" autocomplete="name" placeholder="e.g. Sharma Trading Co." />
                     </div>
                     <div class="field">
                         <label for="authEmail">Email address</label>
-                        <input id="authEmail" name="email" type="email" required autocomplete="username" inputmode="email" placeholder="yourname@gmail.com" />
+                        <input id="authEmail" name="email" type="email" maxlength="254" required autocomplete="username" inputmode="email" placeholder="yourname@gmail.com" />
                     </div>
                     <div class="field">
                         <label for="authPassword">Password</label>
@@ -622,9 +622,24 @@
                                     <pre id="rulesText" class="mt-2 p-3 bg-slate-950/90 text-slate-100 rounded-xl overflow-x-auto text-[11px] leading-relaxed border border-white/10">rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /artifacts/{appId}/users/{userId}/{document=**} {
-      allow read, write: if request.auth != null
-                         && request.auth.uid == userId;
+    match /artifacts/{appId}/users/{userId}/godown_items/{itemId} {
+      allow read, delete: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null
+                            && request.auth.uid == userId
+                            && request.resource.data.keys().hasAll(['id', 'sku', 'name', 'quantity'])
+                            && request.resource.data.sku is string
+                            && request.resource.data.name is string
+                            && request.resource.data.quantity is number
+                            && request.resource.data.quantity >= 0;
+    }
+    match /artifacts/{appId}/users/{userId}/godown_transactions/{txId} {
+      allow read, delete: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null
+                            && request.auth.uid == userId
+                            && request.resource.data.keys().hasAll(['id', 'type', 'quantity', 'createdAt'])
+                            && (request.resource.data.type == 'IN' || request.resource.data.type == 'OUT')
+                            && request.resource.data.quantity is number
+                            && request.resource.data.quantity >= 0;
     }
   }
 }</pre>
@@ -690,25 +705,25 @@ service cloud.firestore {
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label for="itemSku" class="block text-xs font-semibold text-slate-600 mb-1">SKU / Item Code *</label>
-                        <input id="itemSku" type="text" required placeholder="GDN-107" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl outline-none" />
+                        <input id="itemSku" type="text" maxlength="60" required placeholder="GDN-107" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl outline-none" />
                     </div>
                     <div>
                         <label for="itemCategory" class="block text-xs font-semibold text-slate-600 mb-1">Category *</label>
-                        <input id="itemCategory" type="text" required placeholder="Grains / Cement / Oil" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl outline-none" />
+                        <input id="itemCategory" type="text" maxlength="80" required placeholder="Grains / Cement / Oil" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl outline-none" />
                     </div>
                 </div>
                 <div>
                     <label for="itemName" class="block text-xs font-semibold text-slate-600 mb-1">Item Name *</label>
-                    <input id="itemName" type="text" required placeholder="e.g. Sharbati Wheat 50kg" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl outline-none" />
+                    <input id="itemName" type="text" maxlength="160" required placeholder="e.g. Sharbati Wheat 50kg" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl outline-none" />
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label for="itemLocation" class="block text-xs font-semibold text-slate-600 mb-1">Godown / Rack Location</label>
-                        <input id="itemLocation" type="text" placeholder="Godown A - Rack 1" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl outline-none" />
+                        <input id="itemLocation" type="text" maxlength="120" placeholder="Godown A - Rack 1" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl outline-none" />
                     </div>
                     <div>
                         <label for="itemUnit" class="block text-xs font-semibold text-slate-600 mb-1">Unit *</label>
-                        <input id="itemUnit" type="text" required value="Bags" placeholder="Bags, Kg, Boxes, Tins" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl outline-none" />
+                        <input id="itemUnit" type="text" maxlength="40" required value="Bags" placeholder="Bags, Kg, Boxes, Tins" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl outline-none" />
                     </div>
                 </div>
                 <div class="grid grid-cols-3 gap-3">
@@ -754,7 +769,7 @@ service cloud.firestore {
                 </div>
                 <div>
                     <label for="stockNoteInput" class="block text-xs font-semibold text-slate-600 mb-1">Party / Challan / Remarks</label>
-                    <input id="stockNoteInput" type="text" placeholder="e.g. Bill #405 - Verma Traders" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl outline-none" />
+                    <input id="stockNoteInput" type="text" maxlength="250" placeholder="e.g. Bill #405 - Verma Traders" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl outline-none" />
                 </div>
                 <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
                     <button type="button" onclick="closeModal('stockModal')" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200">Cancel</button>
@@ -971,15 +986,24 @@ service cloud.firestore {
             }
         });
 
+        $('notifList')?.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-notif-action]');
+            if (!btn) return;
+            const action = btn.dataset.notifAction;
+            closeNotifPanel();
+            if (action === 'reports') switchView('reports');
+            else if (action === 'restock' && btn.dataset.itemId) openStockModal(btn.dataset.itemId, 'IN');
+        });
+
         function renderNotifications() {
             const alerts = [];
             if (!navigator.onLine) alerts.push({ level: 'amber', title: 'Offline Mode', text: 'Changes are stored locally on your device.', action: null });
-            if (cloud.error) alerts.push({ level: 'rose', title: 'Cloud Sync Issue', text: cloud.error, action: "closeNotifPanel(); switchView('reports')", actionLabel: 'Fix' });
+            if (cloud.error) alerts.push({ level: 'rose', title: 'Cloud Sync Issue', text: cloud.error, action: 'reports', actionLabel: 'Fix' });
             state.items.forEach(item => {
                 if (item.quantity <= 0) {
-                    alerts.push({ level: 'rose', title: `Out of Stock: ${item.name}`, text: `${item.sku} has 0 ${item.unit} left.`, action: `closeNotifPanel(); openStockModal('${item.id}','IN')`, actionLabel: '+ Restock' });
+                    alerts.push({ level: 'rose', title: `Out of Stock: ${item.name}`, text: `${item.sku} has 0 ${item.unit} left.`, action: 'restock', itemId: cleanId(item.id), actionLabel: '+ Restock' });
                 } else if (item.quantity <= (item.minStockLevel ?? 10)) {
-                    alerts.push({ level: 'amber', title: `Low Stock: ${item.name}`, text: `${formatQty(item.quantity)} ${item.unit} left (Min ${formatQty(item.minStockLevel)}).`, action: `closeNotifPanel(); openStockModal('${item.id}','IN')`, actionLabel: '+ Restock' });
+                    alerts.push({ level: 'amber', title: `Low Stock: ${item.name}`, text: `${formatQty(item.quantity)} ${item.unit} left (Min ${formatQty(item.minStockLevel)}).`, action: 'restock', itemId: cleanId(item.id), actionLabel: '+ Restock' });
                 }
             });
             const badge = $('notifBadge');
@@ -1001,7 +1025,7 @@ service cloud.firestore {
                                 <div class="text-[11px] text-slate-500 truncate">${escapeHtml(a.text)}</div>
                             </div>
                         </div>
-                        ${a.action ? `<button type="button" onclick="${a.action}" class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white">${a.actionLabel}</button>` : ''}
+                        ${a.action ? `<button type="button" data-notif-action="${escapeHtml(a.action)}" ${a.itemId ? `data-item-id="${escapeHtml(a.itemId)}"` : ''} class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white">${escapeHtml(a.actionLabel)}</button>` : ''}
                     </div>`).join('');
         }
 
@@ -1049,7 +1073,7 @@ service cloud.firestore {
                             }
                         }
                     }
-                    if (rinkCanvas && rinkCanvas.offsetParent !== null) {
+                    if (rinkCanvas && state.profile && state.currentView === 'dashboard') {
                         resize(rinkCanvas);
                         const rctx = rinkCanvas.getContext('2d');
                         if (rctx && rinkCanvas.width) {
@@ -1093,6 +1117,7 @@ service cloud.firestore {
         function escapeHtml(str) {
             return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         }
+        const safeAttrId = (id) => escapeHtml(cleanId(id));
         function safeCell(val) {
             const s = String(val ?? '');
             return /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
@@ -1266,7 +1291,10 @@ service cloud.firestore {
         // =====================================================================
         // 4. RESTORE POINTS (stored in IndexedDB)
         // =====================================================================
-        async function readSnaps() { return (await idb.get(snapKey(accountId()), [])) || []; }
+        async function readSnaps() {
+            const list = await idb.get(snapKey(accountId()), []);
+            return Array.isArray(list) ? list : [];
+        }
         async function takeSnapshot(label = 'auto') {
             if (!state.profile) return null;
             const sig = JSON.stringify([state.items, state.transactions]);
@@ -1313,6 +1341,7 @@ service cloud.firestore {
             renderBackupView();
         }
         async function applyBackup(p) {
+            if (!p || typeof p !== 'object') throw new Error('Invalid backup data.');
             const items = (Array.isArray(p.items) ? p.items : []).map(normalizeItem).filter(Boolean);
             const txs = (Array.isArray(p.transactions) ? p.transactions : []).map(normalizeTx).filter(Boolean);
             await takeSnapshot('before-restore');
@@ -1406,7 +1435,7 @@ service cloud.firestore {
                         try {
                             await authM.signInWithEmailAndPassword(cloud.auth, creds.email, creds.password);
                         } catch (e) {
-                            if (['auth/user-not-found', 'auth/invalid-credential', 'auth/invalid-login-credentials'].includes(e.code)) {
+                            if (e && e.code === 'auth/user-not-found') {
                                 try { await authM.createUserWithEmailAndPassword(cloud.auth, creds.email, creds.password); }
                                 catch (e2) {
                                     if (e2.code === 'auth/email-already-in-use') throw new Error('This email already has a cloud account with a different password. Use that password or reset it via Firebase.');
@@ -1607,11 +1636,10 @@ service cloud.firestore {
             return fnvHash(pw, salt);
         }
         async function verifyPassword(pw, acc) {
-            if (!acc || !acc.hash) return false;
+            if (!acc || !acc.hash || typeof acc.salt !== 'string') return false;
             if (acc.hash.startsWith('fnv$')) return fnvHash(pw, acc.salt) === acc.hash;
             if (acc.hash.startsWith('pbkdf2$')) return (await hashPassword(pw, acc.salt)) === acc.hash;
-            const h = await hashPassword(pw, acc.salt);
-            return h.endsWith('$' + acc.hash) || fnvHash(pw, acc.salt).endsWith('$' + acc.hash.replace(/^f/, ''));
+            return false;
         }
 
         function setAuthTab(mode) {
@@ -1784,32 +1812,35 @@ service cloud.firestore {
         const setAutoPdf = (o) => ls.set(autoPdfKey(), o);
 
         function getWarehouseDataForReport() {
-            if (typeof window.syncWarehouseToApp === 'function') {
-                try { window.syncWarehouseToApp(); } catch (e) { /* ignore */ }
-            }
             if (typeof window.getWarehouseReportData === 'function') {
                 return window.getWarehouseReportData();
             }
             const baseKey = 'ssv_warehouse_v1';
-            const email = (window.GODOWN_OTP_VERIFIED_EMAIL || (state.profile && !state.profile.demo ? state.profile.email : '') || '').trim().toLowerCase();
+            const isDemo = !!(state.profile && state.profile.demo);
+            const email = (window.GODOWN_OTP_VERIFIED_EMAIL || (!isDemo && state.profile ? state.profile.email : '') || '').trim().toLowerCase();
+            const key = isDemo ? `${baseKey}:__demo__` : (email ? `${baseKey}:${email}` : baseKey);
             let raw = null;
-            try { raw = (email ? localStorage.getItem(`${baseKey}:${email}`) : null) || localStorage.getItem(baseKey); } catch (e) { /* ignore */ }
+            try { raw = localStorage.getItem(key); } catch (e) { /* ignore */ }
             const parsed = raw ? (() => { try { return JSON.parse(raw); } catch { return {}; } })() : {};
             const inw = Array.isArray(parsed.inw) ? parsed.inw : [];
             const out = Array.isArray(parsed.out) ? parsed.out : [];
             const map = new Map();
+            const r3 = (v) => Math.round((Number.isFinite(Number(v)) ? Number(v) : 0) * 1000) / 1000;
             inw.forEach(e => {
+                if (!e || typeof e !== 'object') return;
                 const k = String(e.item || '').trim().toLowerCase();
                 if (!k) return;
                 if (!map.has(k)) map.set(k, { item: String(e.item).trim(), inward: 0, outward: 0, stock: 0 });
-                const r = map.get(k); r.inward += Number(e.qty || 0); r.stock = Math.max(0, Math.round((r.inward - r.outward) * 1000) / 1000);
+                const r = map.get(k); r.inward = r3(r.inward + Math.max(0, r3(e.qty))); r.stock = r3(r.inward - r.outward);
             });
             out.forEach(c => {
+                if (!c || typeof c !== 'object') return;
                 (Array.isArray(c.lines) ? c.lines : []).forEach(l => {
+                    if (!l || typeof l !== 'object') return;
                     const k = String(l.item || '').trim().toLowerCase();
                     if (!k) return;
                     if (!map.has(k)) map.set(k, { item: String(l.item).trim(), inward: 0, outward: 0, stock: 0 });
-                    const r = map.get(k); r.outward += Number(l.qty || 0); r.stock = Math.max(0, Math.round((r.inward - r.outward) * 1000) / 1000);
+                    const r = map.get(k); r.outward = r3(r.outward + Math.max(0, r3(l.qty))); r.stock = r3(r.inward - r.outward);
                 });
             });
             const stockRegister = Array.from(map.values()).sort((a, b) => a.item.localeCompare(b.item));
@@ -1819,9 +1850,9 @@ service cloud.firestore {
                 inw, out, stockRegister,
                 stats: {
                     totalItems: stockRegister.length,
-                    totalInward: stockRegister.reduce((s, r) => s + r.inward, 0),
-                    totalOutward: stockRegister.reduce((s, r) => s + r.outward, 0),
-                    totalStock: stockRegister.reduce((s, r) => s + r.stock, 0),
+                    totalInward: r3(stockRegister.reduce((s, r) => s + r.inward, 0)),
+                    totalOutward: r3(stockRegister.reduce((s, r) => s + r.outward, 0)),
+                    totalStock: r3(stockRegister.reduce((s, r) => s + r.stock, 0)),
                     totalChallans: out.length
                 }
             };
@@ -2049,15 +2080,18 @@ service cloud.firestore {
                 host.innerHTML = `<div class="text-xs text-slate-500 text-center py-10">Record Stock IN or OUT entries to view movement analytics.</div>`;
                 return;
             }
+            const localDayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
             const buckets = new Map();
             for (let i = 6; i >= 0; i--) {
                 const d = new Date(Date.now() - i * 86400000);
-                const key = d.toISOString().slice(0, 10);
+                const key = localDayKey(d);
                 const lbl = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
                 buckets.set(key, { lbl, inQty: 0, outQty: 0 });
             }
             state.transactions.forEach(t => {
-                const k = String(t.createdAt || '').slice(0, 10);
+                const dt = new Date(t.createdAt || '');
+                if (isNaN(dt)) return;
+                const k = localDayKey(dt);
                 if (buckets.has(k)) {
                     const b = buckets.get(k);
                     if (t.type === 'IN') b.inQty += Number(t.quantity || 0);
@@ -2078,11 +2112,12 @@ service cloud.firestore {
 
             const bars = rows.map((r, idx) => {
                 const cx = padL + groupW * idx + groupW / 2;
-                const hIn = (r.inQty / maxVal) * plotH, hOut = (r.outQty / maxVal) * plotH;
+                const hIn = r.inQty > 0 ? Math.max(2, (r.inQty / maxVal) * plotH) : 0;
+                const hOut = r.outQty > 0 ? Math.max(2, (r.outQty / maxVal) * plotH) : 0;
                 return `<g class="transition-opacity hover:opacity-85">
                     <title>${escapeHtml(r.lbl)} — IN: ${formatQty(r.inQty)}, OUT: ${formatQty(r.outQty)}</title>
-                    <rect x="${(cx - barW - 2).toFixed(1)}" y="${(padT + plotH - hIn).toFixed(1)}" width="${barW}" height="${Math.max(2, hIn).toFixed(1)}" rx="5" fill="url(#gpInGrad)" />
-                    <rect x="${(cx + 2).toFixed(1)}" y="${(padT + plotH - hOut).toFixed(1)}" width="${barW}" height="${Math.max(2, hOut).toFixed(1)}" rx="5" fill="url(#gpOutGrad)" />
+                    ${hIn > 0 ? `<rect x="${(cx - barW - 2).toFixed(1)}" y="${(padT + plotH - hIn).toFixed(1)}" width="${barW}" height="${hIn.toFixed(1)}" rx="5" fill="url(#gpInGrad)" />` : ''}
+                    ${hOut > 0 ? `<rect x="${(cx + 2).toFixed(1)}" y="${(padT + plotH - hOut).toFixed(1)}" width="${barW}" height="${hOut.toFixed(1)}" rx="5" fill="url(#gpOutGrad)" />` : ''}
                     <text x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="10" font-weight="600" fill="currentColor" fill-opacity="0.65">${escapeHtml(r.lbl)}</text>
                 </g>`;
             }).join('');
@@ -2160,7 +2195,7 @@ service cloud.firestore {
                             <div class="font-semibold text-slate-900 text-sm truncate">${escapeHtml(item.name)}</div>
                             <div class="text-xs text-amber-800 mt-0.5">Stock: <strong>${formatQty(item.quantity)} ${escapeHtml(item.unit)}</strong> (Min: ${formatQty(item.minStockLevel)})</div>
                         </div>
-                        <button type="button" onclick="openStockModal('${item.id}', 'IN')" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-gradient-to-r from-emerald-500 to-teal-600 hover:brightness-110 text-white shadow-sm transition">+ Restock</button>
+                        <button type="button" onclick="openStockModal('${safeAttrId(item.id)}', 'IN')" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-gradient-to-r from-emerald-500 to-teal-600 hover:brightness-110 text-white shadow-sm transition">+ Restock</button>
                     </div>`).join('');
 
             const recent = state.transactions.slice(0, 6);
@@ -2230,12 +2265,12 @@ service cloud.firestore {
                     <td class="py-3.5 px-4 font-semibold text-emerald-700">${formatINR(val)}</td>
                     <td class="py-3.5 px-4"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${st.cls}">${st.label}</span></td>
                     <td class="py-3.5 px-4 text-right whitespace-nowrap space-x-1">
-                        <button type="button" onclick="openViewItemModal('${item.id}')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-500/25">View</button>
-                        <button type="button" onclick="copyItemDetails('${item.id}')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-sky-50 text-sky-700 hover:bg-sky-500/25">Copy</button>
-                        <button type="button" onclick="openStockModal('${item.id}', 'IN')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700">+ IN</button>
-                        <button type="button" onclick="openStockModal('${item.id}', 'OUT')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-orange-500 text-white hover:bg-orange-600">- OUT</button>
-                        <button type="button" onclick="openItemModal('${item.id}')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-white/20">Edit</button>
-                        <button type="button" onclick="confirmDeleteItem('${item.id}')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-500/25">Del</button>
+                        <button type="button" onclick="openViewItemModal('${safeAttrId(item.id)}')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-500/25">View</button>
+                        <button type="button" onclick="copyItemDetails('${safeAttrId(item.id)}')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-sky-50 text-sky-700 hover:bg-sky-500/25">Copy</button>
+                        <button type="button" onclick="openStockModal('${safeAttrId(item.id)}', 'IN')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700">+ IN</button>
+                        <button type="button" onclick="openStockModal('${safeAttrId(item.id)}', 'OUT')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-orange-500 text-white hover:bg-orange-600">- OUT</button>
+                        <button type="button" onclick="openItemModal('${safeAttrId(item.id)}')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-white/20">Edit</button>
+                        <button type="button" onclick="confirmDeleteItem('${safeAttrId(item.id)}')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-500/25">Del</button>
                     </td>
                 </tr>`;
             }).join('');
@@ -2257,12 +2292,12 @@ service cloud.firestore {
                         <div><div class="text-[10px] text-slate-500 font-semibold">Value</div><div class="text-sm font-bold text-emerald-700">${formatINR(val)}</div></div>
                     </div>
                     <div class="grid grid-cols-3 gap-2 pt-1">
-                        <button type="button" onclick="openStockModal('${item.id}', 'IN')" class="py-2 rounded-xl text-xs font-semibold bg-emerald-600 text-white">+ Stock IN</button>
-                        <button type="button" onclick="openStockModal('${item.id}', 'OUT')" class="py-2 rounded-xl text-xs font-semibold bg-orange-500 text-white">- Stock OUT</button>
-                        <button type="button" onclick="openViewItemModal('${item.id}')" class="py-2 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">View</button>
-                        <button type="button" onclick="copyItemDetails('${item.id}')" class="py-2 rounded-xl text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200">Copy</button>
-                        <button type="button" onclick="openItemModal('${item.id}')" class="py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700">Edit</button>
-                        <button type="button" onclick="confirmDeleteItem('${item.id}')" class="py-2 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">Delete</button>
+                        <button type="button" onclick="openStockModal('${safeAttrId(item.id)}', 'IN')" class="py-2 rounded-xl text-xs font-semibold bg-emerald-600 text-white">+ Stock IN</button>
+                        <button type="button" onclick="openStockModal('${safeAttrId(item.id)}', 'OUT')" class="py-2 rounded-xl text-xs font-semibold bg-orange-500 text-white">- Stock OUT</button>
+                        <button type="button" onclick="openViewItemModal('${safeAttrId(item.id)}')" class="py-2 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">View</button>
+                        <button type="button" onclick="copyItemDetails('${safeAttrId(item.id)}')" class="py-2 rounded-xl text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200">Copy</button>
+                        <button type="button" onclick="openItemModal('${safeAttrId(item.id)}')" class="py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700">Edit</button>
+                        <button type="button" onclick="confirmDeleteItem('${safeAttrId(item.id)}')" class="py-2 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">Delete</button>
                     </div>
                 </div>`;
             }).join('');
@@ -2295,7 +2330,7 @@ service cloud.firestore {
                 <td class="py-3 px-4"><span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold ${chipCls(tx)}">${tx.type === 'IN' ? '▲ IN' : '▼ OUT'}</span></td>
                 <td class="py-3 px-4 font-bold text-slate-800">${formatQty(tx.quantity)}</td>
                 <td class="py-3 px-4 text-slate-600 text-xs">${escapeHtml(tx.note || '—')}</td>
-                <td class="py-3 px-4 text-right"><button type="button" onclick="confirmDeleteTx('${tx.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-500/25">Del</button></td>
+                <td class="py-3 px-4 text-right"><button type="button" onclick="confirmDeleteTx('${safeAttrId(tx.id)}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-500/25">Del</button></td>
             </tr>`).join('');
             mob.innerHTML = slice.map(tx => `<div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex items-start justify-between gap-3">
                 <div class="min-w-0">
@@ -2307,7 +2342,7 @@ service cloud.firestore {
                     <div class="text-xs text-slate-600 mt-0.5">${escapeHtml(tx.note || '—')}</div>
                     <div class="text-[11px] text-slate-400 mt-1">${formatDateTime(tx.createdAt)}</div>
                 </div>
-                <button type="button" onclick="confirmDeleteTx('${tx.id}')" class="shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">Del</button>
+                <button type="button" onclick="confirmDeleteTx('${safeAttrId(tx.id)}')" class="shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">Del</button>
             </div>`).join('');
         }
 
@@ -2331,8 +2366,8 @@ service cloud.firestore {
                             <div class="text-[11px] text-slate-500">${s.items} items · ${s.txs} transactions</div>
                         </div>
                         <div class="shrink-0 flex gap-1.5">
-                            <button type="button" onclick="restoreSnapshot('${s.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-600 text-white">Restore</button>
-                            <button type="button" aria-label="Delete snapshot" onclick="deleteSnapshot('${s.id}')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-500/25">✕</button>
+                            <button type="button" onclick="restoreSnapshot('${safeAttrId(s.id)}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-600 text-white">Restore</button>
+                            <button type="button" aria-label="Delete snapshot" onclick="deleteSnapshot('${safeAttrId(s.id)}')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-500/25">✕</button>
                         </div>
                     </div>`).join('');
         }
@@ -2366,10 +2401,10 @@ service cloud.firestore {
                             </div>`).join('')}</div>`}
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 border-t border-slate-100">
-                    <button type="button" onclick="copyItemDetails('${item.id}')" class="py-2 rounded-xl text-xs font-semibold bg-sky-50 text-sky-700 hover:bg-sky-500/25">Copy Info</button>
-                    <button type="button" onclick="closeModal('viewItemModal'); openItemModal('${item.id}')" class="py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-white/20">Edit</button>
-                    <button type="button" onclick="downloadStockPdf('${item.id}')" class="py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white">Item PDF</button>
-                    <button type="button" onclick="closeModal('viewItemModal'); confirmDeleteItem('${item.id}')" class="py-2 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-500/25">Delete</button>
+                    <button type="button" onclick="copyItemDetails('${safeAttrId(item.id)}')" class="py-2 rounded-xl text-xs font-semibold bg-sky-50 text-sky-700 hover:bg-sky-500/25">Copy Info</button>
+                    <button type="button" onclick="closeModal('viewItemModal'); openItemModal('${safeAttrId(item.id)}')" class="py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-white/20">Edit</button>
+                    <button type="button" onclick="downloadStockPdf('${safeAttrId(item.id)}')" class="py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white">Item PDF</button>
+                    <button type="button" onclick="closeModal('viewItemModal'); confirmDeleteItem('${safeAttrId(item.id)}')" class="py-2 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-500/25">Delete</button>
                 </div>`;
             openModal('viewItemModal');
         }
@@ -2412,7 +2447,14 @@ service cloud.firestore {
         function handleSaveItem(e) {
             e.preventDefault();
             const existingId = $('itemId').value;
-            const sku = $('itemSku').value.trim();
+            const sku = $('itemSku').value.trim().slice(0, 60);
+            const name = $('itemName').value.trim().slice(0, 160);
+            const category = $('itemCategory').value.trim().slice(0, 80);
+            const location = $('itemLocation').value.trim().slice(0, 120);
+            const unit = $('itemUnit').value.trim().slice(0, 40) || 'Bags';
+            if (!sku || !name || !category) {
+                showToast('SKU, Item Name, and Category cannot be empty.', 'error'); return;
+            }
             if (state.items.some(i => i.id !== existingId && (i.sku || '').toLowerCase() === sku.toLowerCase())) {
                 showToast(`SKU "${sku}" already exists. Use a different code.`, 'error'); return;
             }
@@ -2420,22 +2462,24 @@ service cloud.firestore {
             const item = {
                 id: existingId || ('item-' + uid()),
                 sku,
-                name: $('itemName').value.trim(),
-                category: $('itemCategory').value.trim(),
-                location: $('itemLocation').value.trim(),
-                unit: $('itemUnit').value.trim() || 'Bags',
+                name,
+                category,
+                location,
+                unit,
                 quantity: roundQty($('itemQty').value),
                 minStockLevel: roundQty($('itemMin').value),
-                unitPrice: Math.max(0, parseFloat($('itemPrice').value) || 0),
+                unitPrice: Math.max(0, num($('itemPrice').value, 0)),
                 createdAt: old ? old.createdAt : Date.now()
             };
             saveItem(item);
 
             if (!old && item.quantity > 0) {
                 saveTx({ id: 'tx-' + uid(), itemId: item.id, sku: item.sku, itemName: item.name, type: 'IN', quantity: item.quantity, unitPrice: item.unitPrice, note: 'Opening Stock', createdAt: new Date().toISOString() });
-            } else if (old && old.quantity !== item.quantity) {
+            } else if (old && roundQty(old.quantity) !== item.quantity) {
                 const diff = roundQty(Math.abs(item.quantity - old.quantity));
-                saveTx({ id: 'tx-' + uid(), itemId: item.id, sku: item.sku, itemName: item.name, type: item.quantity > old.quantity ? 'IN' : 'OUT', quantity: diff, unitPrice: item.unitPrice, note: 'Stock adjustment (item edited)', createdAt: new Date().toISOString() });
+                if (diff > 0) {
+                    saveTx({ id: 'tx-' + uid(), itemId: item.id, sku: item.sku, itemName: item.name, type: item.quantity > old.quantity ? 'IN' : 'OUT', quantity: diff, unitPrice: item.unitPrice, note: 'Stock adjustment (item edited)', createdAt: new Date().toISOString() });
+                }
             }
             closeModal('itemModal');
             showToast(existingId ? 'Item updated!' : 'New item added!', 'success');
@@ -2457,10 +2501,11 @@ service cloud.firestore {
         function handleStockSubmit(e) {
             e.preventDefault();
             const item = state.items.find(i => i.id === $('stockItemId').value);
-            const type = $('stockType').value;
+            const type = $('stockType').value === 'OUT' ? 'OUT' : 'IN';
             const qty = roundQty($('stockQtyInput').value);
-            const note = $('stockNoteInput').value.trim();
-            if (!item || !qty || qty <= 0) return;
+            const note = $('stockNoteInput').value.trim().slice(0, 250);
+            if (!item) { showToast('Item no longer exists. Refresh and try again.', 'error'); return; }
+            if (!qty || qty <= 0) { showToast('Enter a valid quantity greater than 0.', 'error'); return; }
             if (type === 'OUT' && qty > item.quantity) { showToast(`Insufficient stock! Only ${formatQty(item.quantity)} ${item.unit} available.`, 'error'); return; }
 
             saveItem({ ...item, quantity: roundQty(type === 'IN' ? item.quantity + qty : item.quantity - qty) });
@@ -2499,7 +2544,7 @@ service cloud.firestore {
                 const list = singleItemId ? state.items.filter(i => i.id === singleItemId) : state.items;
                 pdf.setFontSize(16); pdf.text('Godown Stock Report', 14, 18);
                 pdf.setFontSize(9); pdf.setTextColor(100);
-                pdf.text(`Generated: ${new Date().toLocaleString('en-IN')} | Account: ${state.profile?.email || 'Godown Pro'}`, 14, 25);
+                pdf.text(`Generated: ${new Date().toLocaleString('en-IN')} | Account: ${state.profile ? (state.profile.demo ? 'Demo' : state.profile.email) : 'Godown Pro'}`, 14, 25);
                 const rows = list.map(i => [i.sku, i.name, i.category || '-', i.location || '-', `${formatQty(i.quantity)} ${i.unit}`, getItemStatus(i).label]);
                 const totalStock = list.reduce((s, i) => s + Number(i.quantity || 0), 0);
                 pdf.autoTable({ startY: 31, head: [['SKU', 'Item Name', 'Category', 'Location', 'Qty', 'Status']], body: rows.length ? rows : [['-', 'No items yet', '-', '-', '0', '-']], theme: 'grid', headStyles: { fillColor: [37, 99, 235] }, styles: { fontSize: 8.5 } });
@@ -2668,16 +2713,21 @@ service cloud.firestore {
             exportJsonBackup();
             if (!navigator.onLine) { showToast('Offline: backup file saved. Email it when you are online.', 'info'); return; }
             const body = text + `\nPlease attach the downloaded "${fileName}" file to this email.`;
-            window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`, '_blank');
+            window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`, '_blank', 'noopener,noreferrer');
             showToast('Backup downloaded & Gmail draft opened. Attach the file.', 'success');
         }
 
         async function handleRestoreFile(event) {
             const file = event.target.files && event.target.files[0];
             if (!file) return;
+            if (file.size > 20 * 1024 * 1024) {
+                showToast('Backup file is too large (max 20 MB).', 'error');
+                event.target.value = '';
+                return;
+            }
             try {
                 const parsed = JSON.parse(await file.text());
-                if (!parsed || !Array.isArray(parsed.items)) { showToast('Invalid backup file format.', 'error'); return; }
+                if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.items)) { showToast('Invalid backup file format.', 'error'); return; }
                 const nItems = parsed.items.length, nTx = Array.isArray(parsed.transactions) ? parsed.transactions.length : 0;
                 askConfirm('Restore from file?', `Replace ALL current data with this file (${nItems} items, ${nTx} transactions)? A safety restore point is saved first.`, 'Restore',
                     async () => { await applyBackup(parsed); showToast(`Restored ${nItems} items successfully!`, 'success'); }, false);
@@ -2690,6 +2740,7 @@ service cloud.firestore {
             const whItems = Array.isArray(payload.inventory) ? payload.inventory : [];
             const whTxs = Array.isArray(payload.transactions) ? payload.transactions : [];
             const now = Date.now();
+            let changed = false;
 
             const keepWhItemIds = new Set();
             const itemByKey = new Map();
@@ -2697,19 +2748,22 @@ service cloud.firestore {
 
             const resolvedByWhId = new Map();
             whItems.forEach(w => {
+                if (!w || typeof w !== 'object') return;
                 const k = (w.name || '').trim().toLowerCase();
                 if (!k) return;
+                const targetQty = roundQty(w.stock);
                 const existing = state.items.find(i => i.id === w.id) || itemByKey.get(k);
+                const itemChanged = !existing || existing.name !== w.name || roundQty(existing.quantity) !== targetQty;
                 const updated = existing
-                    ? { ...existing, name: w.name, quantity: roundQty(w.stock), updatedAt: now }
+                    ? (itemChanged ? { ...existing, name: w.name, quantity: targetQty, updatedAt: now } : existing)
                     : {
-                        id: w.id,
+                        id: cleanId(w.id) || ('wh-item-' + uid()),
                         sku: nextSku(),
-                        name: w.name,
+                        name: String(w.name).trim().slice(0, 160),
                         category: 'Warehouse',
                         location: 'Main Godown',
                         unit: 'Bags',
-                        quantity: roundQty(w.stock),
+                        quantity: targetQty,
                         minStockLevel: 10,
                         unitPrice: 0,
                         createdAt: now,
@@ -2717,20 +2771,26 @@ service cloud.firestore {
                     };
 
                 if (existing) {
-                    const idx = state.items.findIndex(i => i.id === existing.id);
-                    if (idx >= 0) state.items[idx] = updated;
+                    if (itemChanged) {
+                        const idx = state.items.findIndex(i => i.id === existing.id);
+                        if (idx >= 0) state.items[idx] = updated;
+                    }
                 } else {
                     state.items.push(updated);
                 }
 
                 keepWhItemIds.add(updated.id);
                 resolvedByWhId.set(w.id, updated);
-                delete state.tombstones['items/' + updated.id];
-                cloudPush('items', updated);
+                if (itemChanged) {
+                    changed = true;
+                    delete state.tombstones['items/' + updated.id];
+                    cloudPush('items', updated);
+                }
             });
 
             state.items = state.items.filter(it => {
                 if (it.id.startsWith('wh-item-') && !keepWhItemIds.has(it.id)) {
+                    changed = true;
                     state.tombstones['items/' + it.id] = now;
                     cloudDelete('items', it.id);
                     return false;
@@ -2740,6 +2800,7 @@ service cloud.firestore {
 
             const keepWhTxIds = new Set();
             whTxs.forEach(t => {
+                if (!t || typeof t !== 'object') return;
                 const linkedItem = resolvedByWhId.get(t.itemId) || state.items.find(i => (i.name || '').trim().toLowerCase() === (t.item || '').trim().toLowerCase());
                 const noteParts = t.type === 'IN'
                     ? ['Warehouse Inward']
@@ -2751,12 +2812,14 @@ service cloud.firestore {
                         t.description || ''
                     ].filter(Boolean);
 
-                const createdAt = t.date ? new Date(t.date + 'T12:00:00').toISOString() : new Date().toISOString();
+                const parsedDate = t.date ? new Date(t.date + 'T12:00:00') : new Date();
+                const createdAt = !isNaN(parsedDate) ? parsedDate.toISOString() : new Date().toISOString();
+                const txId = cleanId(t.id) || ('wh-tx-' + uid());
                 const txObj = {
-                    id: t.id,
-                    itemId: linkedItem ? linkedItem.id : t.itemId,
+                    id: txId,
+                    itemId: linkedItem ? linkedItem.id : cleanId(t.itemId),
                     sku: linkedItem ? linkedItem.sku : 'WH',
-                    itemName: t.item,
+                    itemName: String(t.item || '').trim(),
                     type: t.type === 'OUT' ? 'OUT' : 'IN',
                     quantity: roundQty(t.qty),
                     unitPrice: linkedItem ? linkedItem.unitPrice : 0,
@@ -2765,16 +2828,33 @@ service cloud.firestore {
                 };
 
                 const idx = state.transactions.findIndex(x => x.id === txObj.id);
-                if (idx >= 0) state.transactions[idx] = txObj;
-                else state.transactions.push(txObj);
+                const prevTx = idx >= 0 ? state.transactions[idx] : null;
+                const txChanged = !prevTx ||
+                    prevTx.itemId !== txObj.itemId ||
+                    prevTx.sku !== txObj.sku ||
+                    prevTx.itemName !== txObj.itemName ||
+                    prevTx.type !== txObj.type ||
+                    roundQty(prevTx.quantity) !== txObj.quantity ||
+                    prevTx.note !== txObj.note ||
+                    prevTx.createdAt !== txObj.createdAt;
+
+                if (idx >= 0) {
+                    if (txChanged) state.transactions[idx] = txObj;
+                } else {
+                    state.transactions.push(txObj);
+                }
 
                 keepWhTxIds.add(txObj.id);
-                delete state.tombstones['transactions/' + txObj.id];
-                cloudPush('transactions', txObj);
+                if (txChanged) {
+                    changed = true;
+                    delete state.tombstones['transactions/' + txObj.id];
+                    cloudPush('transactions', txObj);
+                }
             });
 
             state.transactions = state.transactions.filter(tx => {
                 if ((tx.id.startsWith('wh-in-') || tx.id.startsWith('wh-out-')) && !keepWhTxIds.has(tx.id)) {
+                    changed = true;
                     state.tombstones['transactions/' + tx.id] = now;
                     cloudDelete('transactions', tx.id);
                     return false;
@@ -2782,9 +2862,11 @@ service cloud.firestore {
                 return true;
             });
 
-            sortState();
-            persistLocal();
-            renderAll();
+            if (changed) {
+                sortState();
+                persistLocal();
+                renderAll();
+            }
         }
 
         window.addEventListener('godown:warehouse-synced', (e) => applyWarehouseSync(e.detail));
@@ -2805,9 +2887,10 @@ service cloud.firestore {
         let lastTouch = 0;
         function touchActive() { const n = Date.now(); if (n - lastTouch > 15000) { lastTouch = n; ls.set('godown:lastActive', n); } }
         ['click', 'keydown', 'touchstart', 'scroll', 'mousemove'].forEach(ev => window.addEventListener(ev, touchActive, { passive: true }));
-        setInterval(() => {
+        setInterval(async () => {
             if (state.profile && Date.now() - ls.get('godown:lastActive', Date.now()) > IDLE_MS) {
-                handleLogout(); showToast('Logged out after 30 minutes of inactivity.', 'info');
+                await handleLogout();
+                showToast('Logged out after 30 minutes of inactivity.', 'info');
             }
         }, 30000);
 
