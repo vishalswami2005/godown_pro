@@ -4,10 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0a1528" />
+    <meta name="description" content="Godown Pro — offline-first warehouse inventory ERP with inward/outward challans, live stock register, PDF/Excel reports, and Firebase sync." />
     <meta name="robots" content="noindex,nofollow,noarchive" />
     <meta name="referrer" content="no-referrer" />
     <title>Godown Pro - Futuristic Warehouse ERP</title>
-    <link rel="icon" href="data:," />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="manifest" href="./manifest.json" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -23,29 +25,14 @@
         })();
     </script>
 
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        if (typeof tailwind !== 'undefined') {
-            tailwind.config = { theme: { extend: {
-                fontFamily: { sans: ['Plus Jakarta Sans', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'] },
-                colors: { indigo: { 50:'#eef2ff',100:'#e0e7ff',200:'#c7d2fe',300:'#a5b4fc',400:'#818cf8',500:'#6366f1',600:'#4f46e5',700:'#4338ca',800:'#3730a3',900:'#312e81',950:'#1e1b4b' } }
-            } } };
-        }
-        window.addEventListener('DOMContentLoaded', function () {
-            if (typeof tailwind === 'undefined') {
-                var s = document.createElement('style');
-                s.textContent = '.hidden{display:none!important} .flex{display:flex}';
-                document.head.appendChild(s);
-            }
-        });
-    </script>
-
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk" crossorigin="anonymous"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js" integrity="sha384-fCAW/rDWORTbQXSiB7mOg0QtQ5c+r0f544y6XoKjuVva0nMBlCpNUjiFeG5iMdS3" crossorigin="anonymous"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
+    <link rel="stylesheet" href="./tailwind.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js" integrity="sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@5.0.2/dist/jspdf.plugin.autotable.min.js" integrity="sha384-voAWf+DQNBx+Eya8tGEw2DHSo8aPM0bTyJhi+ZbLLfV6HzrvPV/UqIvc3+ULj7bS" crossorigin="anonymous"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
     <link rel="stylesheet" href="./warehouse-modern-theme.css" />
 </head>
 <body class="antialiased overflow-x-hidden selection:bg-cyan-400/30 selection:text-white">
+    <a href="#mainContent" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-indigo-600 focus:text-white focus:text-sm focus:font-bold">Skip to main content</a>
 
     <!-- Floating Ambient Arctic Gradient + Ice Particle Canvas -->
     <div class="gp-ambient no-print" aria-hidden="true">
@@ -257,7 +244,7 @@
                 You are offline. Everything you enter is saved on this device and will upload automatically when you are back online.
             </div>
 
-            <main class="flex-1 p-3.5 sm:p-6 pb-24 lg:pb-8 max-w-7xl w-full mx-auto space-y-5 sm:space-y-6">
+            <main id="mainContent" tabindex="-1" class="flex-1 p-3.5 sm:p-6 pb-24 lg:pb-8 max-w-7xl w-full mx-auto space-y-5 sm:space-y-6">
 
                 <!-- ============ 1. DASHBOARD ============ -->
                 <section id="view-dashboard" class="space-y-5 sm:space-y-6">
@@ -373,11 +360,11 @@
                                 <table class="w-full text-left border-collapse">
                                     <thead>
                                         <tr class="bg-slate-50 text-slate-500 text-xs border-b border-slate-200">
-                                            <th class="py-3 px-4 font-semibold">Date &amp; Time</th>
-                                            <th class="py-3 px-4 font-semibold">Item</th>
-                                            <th class="py-3 px-4 font-semibold">Type</th>
-                                            <th class="py-3 px-4 font-semibold">Qty</th>
-                                            <th class="py-3 px-4 font-semibold">Note</th>
+                                            <th scope="col" class="py-3 px-4 font-semibold">Date &amp; Time</th>
+                                            <th scope="col" class="py-3 px-4 font-semibold">Item</th>
+                                            <th scope="col" class="py-3 px-4 font-semibold">Type</th>
+                                            <th scope="col" class="py-3 px-4 font-semibold">Qty</th>
+                                            <th scope="col" class="py-3 px-4 font-semibold">Note</th>
                                         </tr>
                                     </thead>
                                     <tbody id="dashboardRecentTxBody" class="divide-y divide-slate-100 text-sm"></tbody>
@@ -421,16 +408,16 @@
                         <div class="overflow-x-auto">
                             <table class="w-full text-left border-collapse">
                                 <thead>
-                                    <tr class="bg-slate-50 text-slate-500 text-xs border-b border-slate-200">
-                                        <th class="py-3.5 px-4 font-semibold">SKU</th>
-                                        <th class="py-3.5 px-4 font-semibold">Item Name</th>
-                                        <th class="py-3.5 px-4 font-semibold">Category</th>
-                                        <th class="py-3.5 px-4 font-semibold">Location</th>
-                                        <th class="py-3.5 px-4 font-semibold">Stock Qty</th>
-                                        <th class="py-3.5 px-4 font-semibold">Unit Price</th>
-                                        <th class="py-3.5 px-4 font-semibold">Total Value</th>
-                                        <th class="py-3.5 px-4 font-semibold">Status</th>
-                                        <th class="py-3.5 px-4 font-semibold text-right">Actions</th>
+                                    <tr class="bg-slate-50 text-slate-500 text-[11px] border-b border-slate-200">
+                                        <th scope="col" class="py-3 px-2 font-semibold">SKU</th>
+                                        <th scope="col" class="py-3 px-2 font-semibold">Item Name</th>
+                                        <th scope="col" class="py-3 px-2 font-semibold">Category</th>
+                                        <th scope="col" class="py-3 px-2 font-semibold">Location</th>
+                                        <th scope="col" class="py-3 px-2 font-semibold">Stock Qty</th>
+                                        <th scope="col" class="py-3 px-2 font-semibold">Rate</th>
+                                        <th scope="col" class="py-3 px-2 font-semibold">Value</th>
+                                        <th scope="col" class="py-3 px-2 font-semibold">Status</th>
+                                        <th scope="col" class="py-3 px-2 font-semibold text-right">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody id="inventoryTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
@@ -464,13 +451,13 @@
                             <table class="w-full text-left border-collapse">
                                 <thead>
                                     <tr class="bg-slate-50 text-slate-500 text-xs border-b border-slate-200">
-                                        <th class="py-3.5 px-4 font-semibold">Date &amp; Time</th>
-                                        <th class="py-3.5 px-4 font-semibold">SKU</th>
-                                        <th class="py-3.5 px-4 font-semibold">Item Name</th>
-                                        <th class="py-3.5 px-4 font-semibold">Movement</th>
-                                        <th class="py-3.5 px-4 font-semibold">Quantity</th>
-                                        <th class="py-3.5 px-4 font-semibold">Note / Party</th>
-                                        <th class="py-3.5 px-4 font-semibold text-right">Action</th>
+                                        <th scope="col" class="py-3.5 px-4 font-semibold">Date &amp; Time</th>
+                                        <th scope="col" class="py-3.5 px-4 font-semibold">SKU</th>
+                                        <th scope="col" class="py-3.5 px-4 font-semibold">Item Name</th>
+                                        <th scope="col" class="py-3.5 px-4 font-semibold">Movement</th>
+                                        <th scope="col" class="py-3.5 px-4 font-semibold">Quantity</th>
+                                        <th scope="col" class="py-3.5 px-4 font-semibold">Note / Party</th>
+                                        <th scope="col" class="py-3.5 px-4 font-semibold text-right">Action</th>
                                     </tr>
                                 </thead>
                                 <tbody id="fullTxTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
@@ -814,6 +801,7 @@ service cloud.firestore {
     </div>
 
     <!-- ==================== APPLICATION LOGIC ==================== -->
+    <script src="./force-login-each-load.js"></script>
     <script type="module">
         // =====================================================================
         // 1. CONSTANTS, INDEXEDDB + LOCALSTORAGE HELPERS, STATE
@@ -1406,11 +1394,21 @@ service cloud.firestore {
             if (!cloudConfigured() || !cloudAllowedForProfile()) { updateSyncStatus(); return; }
             cloud.busy = true; cloud.error = ''; updateSyncStatus();
             try {
-                if (!cloud.fb) {
+                const bridge = window.GODOWN_FIREBASE_AUTH;
+                if (bridge && bridge.app && bridge.auth && bridge.authModule && bridge.auth.currentUser) {
+                    const fsM = await import(FB + 'firebase-firestore.js');
+                    cloud.auth = bridge.auth;
+                    if (!cloud.db) {
+                        try {
+                            cloud.db = fsM.initializeFirestore(bridge.app, { localCache: fsM.persistentLocalCache({ tabManager: fsM.persistentMultipleTabManager() }) });
+                        } catch (e) { cloud.db = fsM.getFirestore(bridge.app); }
+                    }
+                    cloud.fb = { authM: bridge.authModule, fsM };
+                } else if (!cloud.fb) {
                     const [appM, authM, fsM] = await Promise.all([
                         import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-firestore.js')
                     ]);
-                    const app = appM.initializeApp(getCloudConfig());
+                    const app = appM.getApps().length ? appM.getApp() : appM.initializeApp(getCloudConfig());
                     cloud.auth = authM.getAuth(app);
                     try {
                         cloud.db = fsM.initializeFirestore(app, { localCache: fsM.persistentLocalCache({ tabManager: fsM.persistentMultipleTabManager() }) });
@@ -1792,6 +1790,7 @@ service cloud.firestore {
             state.profile = null; sessionCreds = null;
             state.items = []; state.transactions = []; state.tombstones = {};
             ls.del(K.session);
+            try { sessionStorage.removeItem('godown:tabVerified'); } catch (e) { /* ignore */ }
             $('appShell').classList.add('hidden');
             $('authScreen').classList.remove('hidden');
             $('authForm').reset();
@@ -2256,21 +2255,23 @@ service cloud.firestore {
             tbody.innerHTML = slice.map(item => {
                 const st = getItemStatus(item), val = item.quantity * item.unitPrice;
                 return `<tr class="transition">
-                    <td class="py-3.5 px-4 font-mono text-xs font-semibold text-indigo-600">${escapeHtml(item.sku)}</td>
-                    <td class="py-3.5 px-4 font-semibold text-slate-900">${escapeHtml(item.name)}</td>
-                    <td class="py-3.5 px-4 text-slate-600">${escapeHtml(item.category || '—')}</td>
-                    <td class="py-3.5 px-4 text-slate-600 text-xs">${escapeHtml(item.location || '—')}</td>
-                    <td class="py-3.5 px-4 font-bold text-slate-900">${formatQty(item.quantity)} <span class="text-xs font-normal text-slate-500">${escapeHtml(item.unit)}</span></td>
-                    <td class="py-3.5 px-4 text-slate-700">${formatINR(item.unitPrice)}</td>
-                    <td class="py-3.5 px-4 font-semibold text-emerald-700">${formatINR(val)}</td>
-                    <td class="py-3.5 px-4"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${st.cls}">${st.label}</span></td>
-                    <td class="py-3.5 px-4 text-right whitespace-nowrap space-x-1">
-                        <button type="button" onclick="openViewItemModal('${safeAttrId(item.id)}')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-500/25">View</button>
-                        <button type="button" onclick="copyItemDetails('${safeAttrId(item.id)}')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-sky-50 text-sky-700 hover:bg-sky-500/25">Copy</button>
-                        <button type="button" onclick="openStockModal('${safeAttrId(item.id)}', 'IN')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700">+ IN</button>
-                        <button type="button" onclick="openStockModal('${safeAttrId(item.id)}', 'OUT')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-orange-500 text-white hover:bg-orange-600">- OUT</button>
-                        <button type="button" onclick="openItemModal('${safeAttrId(item.id)}')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-white/20">Edit</button>
-                        <button type="button" onclick="confirmDeleteItem('${safeAttrId(item.id)}')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-500/25">Del</button>
+                    <td class="py-2.5 px-2 font-mono text-[11px] font-semibold text-indigo-600 whitespace-nowrap">${escapeHtml(item.sku)}</td>
+                    <td class="py-2.5 px-2 font-semibold text-xs text-slate-900 max-w-[135px] truncate" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</td>
+                    <td class="py-2.5 px-2 text-slate-600 text-[11px] max-w-[85px] truncate" title="${escapeHtml(item.category || '')}">${escapeHtml(item.category || '—')}</td>
+                    <td class="py-2.5 px-2 text-slate-600 text-[11px] max-w-[105px] truncate" title="${escapeHtml(item.location || '')}">${escapeHtml(item.location || '—')}</td>
+                    <td class="py-2.5 px-2 font-bold text-xs text-slate-900 whitespace-nowrap">${formatQty(item.quantity)} <span class="text-[11px] font-normal text-slate-500">${escapeHtml(item.unit)}</span></td>
+                    <td class="py-2.5 px-2 text-slate-700 whitespace-nowrap text-xs">${formatINR(item.unitPrice)}</td>
+                    <td class="py-2.5 px-2 font-semibold text-emerald-700 whitespace-nowrap text-xs">${formatINR(val)}</td>
+                    <td class="py-2.5 px-2 whitespace-nowrap"><span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${st.cls}">${st.label}</span></td>
+                    <td class="py-2 px-2 text-right whitespace-nowrap">
+                        <div class="inline-grid grid-cols-3 gap-1 w-[124px]">
+                            <button type="button" onclick="openViewItemModal('${safeAttrId(item.id)}')" class="px-1 py-1 rounded-md text-[10px] font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-500/25 text-center">View</button>
+                            <button type="button" onclick="copyItemDetails('${safeAttrId(item.id)}')" class="px-1 py-1 rounded-md text-[10px] font-semibold bg-sky-50 text-sky-700 hover:bg-sky-500/25 text-center">Copy</button>
+                            <button type="button" onclick="openItemModal('${safeAttrId(item.id)}')" class="px-1 py-1 rounded-md text-[10px] font-semibold bg-slate-100 text-slate-700 hover:bg-white/20 text-center">Edit</button>
+                            <button type="button" onclick="openStockModal('${safeAttrId(item.id)}', 'IN')" class="px-1 py-1 rounded-md text-[10px] font-semibold bg-emerald-600 text-white hover:bg-emerald-700 text-center">+IN</button>
+                            <button type="button" onclick="openStockModal('${safeAttrId(item.id)}', 'OUT')" class="px-1 py-1 rounded-md text-[10px] font-semibold bg-orange-500 text-white hover:bg-orange-600 text-center">-OUT</button>
+                            <button type="button" onclick="confirmDeleteItem('${safeAttrId(item.id)}')" class="px-1 py-1 rounded-md text-[10px] font-semibold bg-rose-50 text-rose-700 hover:bg-rose-500/25 text-center">Del</button>
+                        </div>
                     </td>
                 </tr>`;
             }).join('');
