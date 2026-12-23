@@ -77,6 +77,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+.auth-wrap.hidden, .auth-tabs.hidden, .pw-meter.hidden { display: none !important; }
 
 html, body {
   margin: 0;
