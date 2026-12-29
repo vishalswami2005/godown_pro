@@ -145,6 +145,23 @@ function fmtQty(val) {
   return (Object.is(n, -0) ? 0 : n).toLocaleString('en-IN', { maximumFractionDigits: 3 });
 }
 
+function roundMoney(val) {
+  const n = Number(val);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.round(n * 100) / 100;
+}
+
+function fmtMoney(val) {
+  const n = roundMoney(val);
+  return '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function challanCharges(c) {
+  const delivery = roundMoney(c && c.deliveryCharge);
+  const labour = roundMoney(c && c.labourCharge);
+  return { delivery, labour, total: roundMoney(delivery + labour) };
+}
+
 function normKey(name) {
   return String(name || '').trim().toLowerCase();
 }
@@ -296,8 +313,18 @@ function captureOutwardForm() {
     party: (byId('whOutParty')?.value || '').trim(),
     transport: (byId('whOutTransport')?.value || '').trim(),
     lr: (byId('whOutLr')?.value || '').trim(),
-    desc: (byId('whOutDesc')?.value || '').trim()
+    desc: (byId('whOutDesc')?.value || '').trim(),
+    deliveryCharge: (byId('whOutDelivery')?.value || '').trim(),
+    labourCharge: (byId('whOutLabour')?.value || '').trim()
   };
+}
+
+function updateOutwardChargePreview() {
+  const totalEl = byId('whOutTotalCharge');
+  if (!totalEl) return;
+  const delivery = roundMoney(byId('whOutDelivery')?.value);
+  const labour = roundMoney(byId('whOutLabour')?.value);
+  totalEl.textContent = fmtMoney(delivery + labour);
 }
 
 function renderSubTabs() {
@@ -398,9 +425,22 @@ function renderOutward(data) {
     party: '',
     transport: '',
     lr: '',
-    desc: ''
+    desc: '',
+    deliveryCharge: '',
+    labourCharge: ''
   };
+  const liveDelivery = roundMoney(f.deliveryCharge);
+  const liveLabour = roundMoney(f.labourCharge);
+  const liveTotalCharge = roundMoney(liveDelivery + liveLabour);
   const saved = data.out.slice().reverse();
+  let sumSavedQty = 0, sumSavedDelivery = 0, sumSavedLabour = 0, sumSavedCharges = 0;
+  saved.forEach((c) => {
+    sumSavedQty = round3(sumSavedQty + (c.lines || []).reduce((s, l) => s + roundQty(l && l.qty), 0));
+    const ch = challanCharges(c);
+    sumSavedDelivery = roundMoney(sumSavedDelivery + ch.delivery);
+    sumSavedLabour = roundMoney(sumSavedLabour + ch.labour);
+    sumSavedCharges = roundMoney(sumSavedCharges + ch.total);
+  });
 
   return `
     <div class="bg-white rounded-2xl p-4 sm:p-6 border border-slate-200/80 shadow-sm space-y-4">
@@ -432,6 +472,24 @@ function renderOutward(data) {
         <div>
           <label for="whOutDesc" class="block text-xs font-semibold text-slate-600 mb-1">Description</label>
           <input id="whOutDesc" type="text" maxlength="300" value="${esc(f.desc)}" placeholder="Remarks / Description" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+      </div>
+
+      <div class="pt-2 border-t border-slate-100 space-y-2">
+        <div class="text-xs font-semibold text-slate-600">Charges (Shown Separately on Challan &amp; PDF)</div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+          <div>
+            <label for="whOutDelivery" class="block text-xs font-semibold text-slate-600 mb-1">Delivery Charge (₹)</label>
+            <input id="whOutDelivery" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(f.deliveryCharge)}" placeholder="0.00" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="whOutLabour" class="block text-xs font-semibold text-slate-600 mb-1">Labour Charge (₹)</label>
+            <input id="whOutLabour" type="number" min="0" step="0.01" inputmode="decimal" value="${esc(f.labourCharge)}" placeholder="0.00" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="wh-charges-live px-3.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50 flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-indigo-700">Total Charge</span>
+            <strong id="whOutTotalCharge" class="text-sm font-bold text-indigo-700 tabular-nums">${fmtMoney(liveTotalCharge)}</strong>
+          </div>
         </div>
       </div>
 
@@ -480,8 +538,12 @@ function renderOutward(data) {
     </div>
 
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-100">
+      <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
         <h3 class="font-semibold text-slate-900 text-sm">Saved Delivery Challans</h3>
+        ${saved.length > 0 ? `
+          <button type="button" data-action="print-all-challans" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition">
+            All Challans PDF
+          </button>` : ''}
       </div>
       ${saved.length === 0
         ? '<p class="p-6 text-center text-sm text-slate-400">No challans saved yet.</p>'
@@ -493,18 +555,25 @@ function renderOutward(data) {
                   <th scope="col" class="py-3 px-4 font-semibold">Date</th>
                   <th scope="col" class="py-3 px-4 font-semibold">Party</th>
                   <th scope="col" class="py-3 px-4 font-semibold text-right">Total Qty</th>
+                  <th scope="col" class="py-3 px-4 font-semibold text-right">Delivery</th>
+                  <th scope="col" class="py-3 px-4 font-semibold text-right">Labour</th>
+                  <th scope="col" class="py-3 px-4 font-semibold text-right">Total Charge</th>
                   <th scope="col" class="py-3 px-4 font-semibold text-right">Actions</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
                 ${saved.map((c) => {
                   const total = round3((c.lines || []).reduce((s, l) => s + roundQty(l && l.qty), 0));
+                  const ch = challanCharges(c);
                   return `
                     <tr class="hover:bg-slate-50/70">
                       <td class="py-3 px-4 font-mono text-xs font-bold text-indigo-700">${esc(c.no)}</td>
                       <td class="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">${formatDateIN(c.date)}</td>
                       <td class="py-3 px-4 font-medium text-slate-900">${esc(c.party)}</td>
                       <td class="py-3 px-4 text-right font-bold text-slate-800">${fmtQty(total)}</td>
+                      <td class="py-3 px-4 text-right text-xs font-semibold text-slate-700 whitespace-nowrap tabular-nums">${fmtMoney(ch.delivery)}</td>
+                      <td class="py-3 px-4 text-right text-xs font-semibold text-slate-700 whitespace-nowrap tabular-nums">${fmtMoney(ch.labour)}</td>
+                      <td class="py-3 px-4 text-right text-xs font-bold text-indigo-700 whitespace-nowrap tabular-nums">${fmtMoney(ch.total)}</td>
                       <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
                         <button type="button" data-action="print-challan" data-id="${esc(c.id)}" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100">A4 Print</button>
                         <button type="button" data-action="wa-challan" data-id="${esc(c.id)}" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100">WhatsApp</button>
@@ -513,6 +582,16 @@ function renderOutward(data) {
                     </tr>`;
                 }).join('')}
               </tbody>
+              <tfoot>
+                <tr class="bg-slate-50 border-t-2 border-slate-200 text-xs font-bold text-slate-900">
+                  <td colspan="3" class="py-3 px-4">TOTAL (${saved.length} Challan${saved.length === 1 ? '' : 's'})</td>
+                  <td class="py-3 px-4 text-right tabular-nums">${fmtQty(sumSavedQty)}</td>
+                  <td class="py-3 px-4 text-right whitespace-nowrap tabular-nums">${fmtMoney(sumSavedDelivery)}</td>
+                  <td class="py-3 px-4 text-right whitespace-nowrap tabular-nums">${fmtMoney(sumSavedLabour)}</td>
+                  <td class="py-3 px-4 text-right whitespace-nowrap tabular-nums text-indigo-700">${fmtMoney(sumSavedCharges)}</td>
+                  <td class="py-3 px-4"></td>
+                </tr>
+              </tfoot>
             </table>
           </div>`}
     </div>`;
@@ -692,6 +771,7 @@ function openPrintPreview(mode, id = null) {
     const c = data.out.find((x) => String(x.id) === String(id));
     if (!c) return notify('Challan not found.', true);
     let total = 0;
+    const ch = challanCharges(c);
     const rows = (c.lines || []).map((l, idx) => {
       const q = roundQty(l && l.qty);
       total = round3(total + q);
@@ -714,7 +794,67 @@ function openPrintPreview(mode, id = null) {
           <tr><td colspan="2"><strong>Total Quantity</strong></td><td class="num"><strong>${fmtQty(total)}</strong></td></tr>
         </tbody>
       </table>
+      <div class="wh-sheet-charges-wrap">
+        <table class="wh-sheet-charges">
+          <thead>
+            <tr><th colspan="2">Charges Summary</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Delivery Charge</td><td class="num">${fmtMoney(ch.delivery)}</td></tr>
+            <tr><td>Labour Charge</td><td class="num">${fmtMoney(ch.labour)}</td></tr>
+            <tr class="wh-charge-total"><td><strong>Total Challan Charge</strong></td><td class="num"><strong>${fmtMoney(ch.total)}</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
       <div class="wh-sheet-sign"><span>Receiver Sign</span><span>Authorised Sign</span></div>`;
+  } else if (mode === 'all-ch') {
+    const list = data.out.slice().reverse();
+    let sumQty = 0, sumDel = 0, sumLab = 0, sumTot = 0;
+    const rows = list.map((c) => {
+      const q = round3((c.lines || []).reduce((s, l) => s + roundQty(l && l.qty), 0));
+      const ch = challanCharges(c);
+      sumQty = round3(sumQty + q);
+      sumDel = roundMoney(sumDel + ch.delivery);
+      sumLab = roundMoney(sumLab + ch.labour);
+      sumTot = roundMoney(sumTot + ch.total);
+      return `<tr>
+        <td>${esc(c.no)}</td>
+        <td>${formatDateIN(c.date)}</td>
+        <td>${esc(c.party)}</td>
+        <td>${esc(c.transport || '—')}</td>
+        <td class="num">${fmtQty(q)}</td>
+        <td class="num">${fmtMoney(ch.delivery)}</td>
+        <td class="num">${fmtMoney(ch.labour)}</td>
+        <td class="num"><strong>${fmtMoney(ch.total)}</strong></td>
+      </tr>`;
+    }).join('');
+    sheetHtml += `
+      <div class="wh-sheet-sub">DELIVERY CHALLANS &amp; CHARGES SUMMARY — As on ${formatDateIN(todayISO())}</div></div>
+      <table class="wh-sheet-summary-table">
+        <thead>
+          <tr>
+            <th style="width:46px">No.</th>
+            <th style="width:78px">Date</th>
+            <th>Party</th>
+            <th>Transport</th>
+            <th class="num" style="width:52px">Qty</th>
+            <th class="num" style="width:84px">Delivery</th>
+            <th class="num" style="width:84px">Labour</th>
+            <th class="num" style="width:92px">Total Charge</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows || '<tr><td colspan="8" style="text-align:center">No delivery challans yet.</td></tr>'}
+          <tr class="wh-charge-total">
+            <td colspan="4"><strong>TOTAL (${list.length} Challan${list.length === 1 ? '' : 's'})</strong></td>
+            <td class="num"><strong>${fmtQty(sumQty)}</strong></td>
+            <td class="num"><strong>${fmtMoney(sumDel)}</strong></td>
+            <td class="num"><strong>${fmtMoney(sumLab)}</strong></td>
+            <td class="num"><strong>${fmtMoney(sumTot)}</strong></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="wh-sheet-sign"><span>Prepared By</span><span>Authorised Sign</span></div>`;
   } else if (mode === 'st') {
     const list = Array.from(computeStockTotals(data).values()).sort((a, b) => a.item.localeCompare(b.item));
     let sumIn = 0, sumOut = 0, sumStk = 0;
@@ -773,6 +913,12 @@ function shareWhatsApp(id) {
     text += `- ${l.item}: ${fmtQty(q)}\n`;
   });
   text += `\nTotal quantity: ${fmtQty(total)}`;
+  const ch = challanCharges(c);
+  if (ch.delivery > 0 || ch.labour > 0) {
+    text += `\n\nDelivery Charge: ${fmtMoney(ch.delivery)}`;
+    text += `\nLabour Charge: ${fmtMoney(ch.labour)}`;
+    text += `\nTotal Charge: ${fmtMoney(ch.total)}`;
+  }
   const waNum = (data.whatsapp || DEFAULT_WA).replace(/[^\d]/g, '');
   window.open(`https://wa.me/${waNum}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
 }
@@ -816,6 +962,8 @@ function sanitizeBackupData(parsed) {
       transport: String(c.transport || '').trim().slice(0, 160),
       lr: String(c.lr || '').trim().slice(0, 80),
       desc: String(c.desc || '').trim().slice(0, 300),
+      deliveryCharge: roundMoney(c.deliveryCharge),
+      labourCharge: roundMoney(c.labourCharge),
       lines
     });
   }
@@ -909,6 +1057,8 @@ function handleAction(event) {
       transport: f.transport.slice(0, 160),
       lr: f.lr.slice(0, 80),
       desc: f.desc.slice(0, 300),
+      deliveryCharge: roundMoney(f.deliveryCharge),
+      labourCharge: roundMoney(f.labourCharge),
       lines: draftLines.map((l) => ({ item: l.item, qty: l.qty }))
     };
     data.out.push(newChallan);
@@ -931,6 +1081,7 @@ function handleAction(event) {
   }
 
   if (action === 'print-challan') return openPrintPreview('ch', target.dataset.id);
+  if (action === 'print-all-challans') return openPrintPreview('all-ch');
   if (action === 'wa-challan') return shareWhatsApp(target.dataset.id);
   if (action === 'print-stock') return openPrintPreview('st');
   if (action === 'print-item') return openPrintPreview('it');
@@ -997,6 +1148,11 @@ function installWarehouseModule() {
     if (e.target && e.target.id === 'whMasterSelect') {
       selectedMasterItem = e.target.value;
       renderWarehouseView();
+    }
+  });
+  section.addEventListener('input', (e) => {
+    if (e.target && (e.target.id === 'whOutDelivery' || e.target.id === 'whOutLabour')) {
+      updateOutwardChargePreview();
     }
   });
   main.appendChild(section);
