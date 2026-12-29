@@ -24,6 +24,12 @@ function safeQty(val) {
   return Math.round(n * 1000) / 1000;
 }
 
+function safeMoney(val) {
+  const n = Number(val);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.round(n * 100) / 100;
+}
+
 function shortHash(str) {
   let h = 2166136261;
   for (let i = 0; i < str.length; i++) {
@@ -125,9 +131,16 @@ export function buildUnifiedGodownData(overrideData) {
     });
   }
 
+  let totalDeliveryCharge = 0;
+  let totalLabourCharge = 0;
+
   // 2. Process Material Outward -> Inventory + Transactions Log
   for (const challan of out) {
     if (!challan || typeof challan !== 'object') continue;
+    const deliveryCharge = safeMoney(challan.deliveryCharge);
+    const labourCharge = safeMoney(challan.labourCharge);
+    totalDeliveryCharge = safeMoney(totalDeliveryCharge + deliveryCharge);
+    totalLabourCharge = safeMoney(totalLabourCharge + labourCharge);
     const lines = Array.isArray(challan.lines) ? challan.lines : [];
     const challanDate = safeDateStr(challan.date);
     for (let idx = 0; idx < lines.length; idx++) {
@@ -164,7 +177,10 @@ export function buildUnifiedGodownData(overrideData) {
         party: String(challan.party || ''),
         transport: String(challan.transport || ''),
         lrNo: String(challan.lr || ''),
-        description: String(challan.desc || '')
+        description: String(challan.desc || ''),
+        deliveryCharge,
+        labourCharge,
+        totalCharge: safeMoney(deliveryCharge + labourCharge)
       });
     }
   }
@@ -180,6 +196,9 @@ export function buildUnifiedGodownData(overrideData) {
     totalOutward: round3(inventory.reduce((sum, i) => sum + i.outward, 0)),
     totalStock: round3(inventory.reduce((sum, i) => sum + i.stock, 0)),
     totalChallans: out.length,
+    totalDeliveryCharge,
+    totalLabourCharge,
+    totalCharges: safeMoney(totalDeliveryCharge + totalLabourCharge),
     totalTransactions: transactions.length,
     syncedAt: new Date().toISOString()
   };
