@@ -1919,7 +1919,10 @@ service cloud.firestore {
                 ['Transactions Logged', `${state.transactions.length} (IN: ${inCount}, OUT: ${state.transactions.length - inCount})`],
                 ['Warehouse Stock Register Items', String(wh.stats.totalItems)],
                 ['Warehouse Live Stock (Inward / Outward)', `${formatQty(wh.stats.totalStock)} (In: ${formatQty(wh.stats.totalInward)}, Out: ${formatQty(wh.stats.totalOutward)})`],
-                ['Warehouse Delivery Challans', String(wh.stats.totalChallans)]
+                ['Warehouse Delivery Challans', String(wh.stats.totalChallans)],
+                ['Total Delivery Charge (Challans)', rs(wh.stats.totalDeliveryCharge || 0)],
+                ['Total Labour Charge (Challans)', rs(wh.stats.totalLabourCharge || 0)],
+                ['Total Challan Charges (Delivery + Labour)', rs(wh.stats.totalCharges || 0)]
             ]);
 
             pdf.addPage(); y = 18;
@@ -1943,13 +1946,22 @@ service cloud.firestore {
             table(['Sr.', 'Date', 'Item', 'Quantity'], whInRows.length ? whInRows : [['-', '-', 'No inward entries yet', '0']], [23, 112, 58]);
 
             heading('4C. Warehouse Material Outward (Delivery Challans)');
+            const safeCharge = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0; };
+            let whSumQty = 0, whSumDel = 0, whSumLab = 0, whSumChg = 0;
             const whOutRows = wh.out.slice().reverse().map((c) => {
                 const lines = Array.isArray(c.lines) ? c.lines : [];
                 const itemSummary = lines.map(l => `${l.item} (${formatQty(l.qty)})`).join(', ') || '-';
                 const totalQ = lines.reduce((s, l) => s + Number(l.qty || 0), 0);
-                return [c.no || '-', formatWhDate(c.date), c.party || '-', c.transport || '-', c.lr || '-', itemSummary, formatQty(totalQ), c.desc || '-'];
+                const delCh = safeCharge(c.deliveryCharge);
+                const labCh = safeCharge(c.labourCharge);
+                const totCh = delCh + labCh;
+                whSumQty += totalQ; whSumDel += delCh; whSumLab += labCh; whSumChg += totCh;
+                return [c.no || '-', formatWhDate(c.date), c.party || '-', c.transport || '-', c.lr || '-', itemSummary, formatQty(totalQ), rs(delCh), rs(labCh), rs(totCh), c.desc || '-'];
             });
-            table(['Challan No.', 'Date', 'Party', 'Transport', 'LR No.', 'Items', 'Total Qty', 'Description'], whOutRows.length ? whOutRows : [['-', '-', 'No delivery challans yet', '-', '-', '-', '0', '-']], [180, 35, 24]);
+            if (whOutRows.length) {
+                whOutRows.push(['', '', 'TOTAL', '', '', `${wh.out.length} Challan${wh.out.length === 1 ? '' : 's'}`, formatQty(whSumQty), rs(whSumDel), rs(whSumLab), rs(whSumChg), '']);
+            }
+            table(['Challan No.', 'Date', 'Party', 'Transport', 'LR No.', 'Items', 'Total Qty', 'Delivery', 'Labour', 'Total Charge', 'Description'], whOutRows.length ? whOutRows : [['-', '-', 'No delivery challans yet', '-', '-', '-', '0', rs(0), rs(0), rs(0), '-']], [180, 35, 24]);
 
             const pages = pdf.internal.getNumberOfPages();
             for (let p = 1; p <= pages; p++) {
@@ -2578,12 +2590,20 @@ service cloud.firestore {
                         if (wy > pdf.internal.pageSize.getHeight() - 35) { pdf.addPage(); wy = 18; }
                         pdf.setFontSize(13); pdf.setTextColor(37, 99, 235);
                         pdf.text('Warehouse Delivery Challans (Outward)', 14, wy); wy += 4;
+                        const rs = (n) => 'Rs. ' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                        const safeCharge = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0; };
+                        let sumQty = 0, sumDel = 0, sumLab = 0, sumTot = 0;
                         const whOutRows = wh.out.slice().reverse().map(c => {
                             const lines = Array.isArray(c.lines) ? c.lines : [];
                             const totalQ = lines.reduce((s, l) => s + Number(l.qty || 0), 0);
-                            return [c.no || '-', formatWhDate(c.date), c.party || '-', c.transport || '-', c.lr || '-', lines.map(l => `${l.item} (${formatQty(l.qty)})`).join(', ') || '-', formatQty(totalQ)];
+                            const delCh = safeCharge(c.deliveryCharge);
+                            const labCh = safeCharge(c.labourCharge);
+                            const totCh = delCh + labCh;
+                            sumQty += totalQ; sumDel += delCh; sumLab += labCh; sumTot += totCh;
+                            return [c.no || '-', formatWhDate(c.date), c.party || '-', c.transport || '-', c.lr || '-', lines.map(l => `${l.item} (${formatQty(l.qty)})`).join(', ') || '-', formatQty(totalQ), rs(delCh), rs(labCh), rs(totCh)];
                         });
-                        pdf.autoTable({ startY: wy, head: [['Challan No.', 'Date', 'Party', 'Transport', 'LR No.', 'Items', 'Total Qty']], body: whOutRows, theme: 'grid', headStyles: { fillColor: [180, 35, 24] }, styles: { fontSize: 8.5 } });
+                        whOutRows.push(['', '', 'TOTAL', '', '', `${wh.out.length} Challan${wh.out.length === 1 ? '' : 's'}`, formatQty(sumQty), rs(sumDel), rs(sumLab), rs(sumTot)]);
+                        pdf.autoTable({ startY: wy, head: [['Challan No.', 'Date', 'Party', 'Transport', 'LR No.', 'Items', 'Total Qty', 'Delivery', 'Labour', 'Total Charge']], body: whOutRows, theme: 'grid', headStyles: { fillColor: [180, 35, 24] }, styles: { fontSize: 8 } });
                     }
                 }
 
@@ -2662,17 +2682,39 @@ service cloud.firestore {
                 wsWhIn['!cols'] = [{ wch: 6 }, { wch: 14 }, { wch: 30 }, { wch: 12 }];
                 XLSX.utils.book_append_sheet(wb, wsWhIn, 'Warehouse Inward');
 
+                const safeCharge = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0; };
+                let sumExQty = 0, sumExDel = 0, sumExLab = 0, sumExTot = 0;
                 const whOutRows = wh.out.map(c => {
                     const lines = Array.isArray(c.lines) ? c.lines : [];
+                    const totalQ = lines.reduce((s, l) => s + Number(l.qty || 0), 0);
+                    const delCh = safeCharge(c.deliveryCharge);
+                    const labCh = safeCharge(c.labourCharge);
+                    const totCh = delCh + labCh;
+                    sumExQty += totalQ; sumExDel += delCh; sumExLab += labCh; sumExTot += totCh;
                     return {
                         'Challan No.': safeCell(c.no), 'Date': formatWhDate(c.date), 'Party': safeCell(c.party),
                         'Transport': safeCell(c.transport), 'LR No.': safeCell(c.lr),
                         'Items': safeCell(lines.map(l => `${l.item} (${formatQty(l.qty)})`).join(', ')),
-                        'Total Qty': lines.reduce((s, l) => s + Number(l.qty || 0), 0), 'Description': safeCell(c.desc)
+                        'Total Qty': totalQ,
+                        'Delivery Charge (INR)': Number(delCh.toFixed(2)),
+                        'Labour Charge (INR)': Number(labCh.toFixed(2)),
+                        'Total Charge (INR)': Number(totCh.toFixed(2)),
+                        'Description': safeCell(c.desc)
                     };
                 });
+                if (whOutRows.length) {
+                    whOutRows.push({
+                        'Challan No.': '', 'Date': '', 'Party': 'TOTAL', 'Transport': '', 'LR No.': '',
+                        'Items': `${wh.out.length} Challan${wh.out.length === 1 ? '' : 's'}`,
+                        'Total Qty': sumExQty,
+                        'Delivery Charge (INR)': Number(sumExDel.toFixed(2)),
+                        'Labour Charge (INR)': Number(sumExLab.toFixed(2)),
+                        'Total Charge (INR)': Number(sumExTot.toFixed(2)),
+                        'Description': ''
+                    });
+                }
                 const wsWhOut = XLSX.utils.json_to_sheet(whOutRows.length ? whOutRows : [{ 'Challan No.': 'No delivery challans yet' }]);
-                wsWhOut['!cols'] = [{ wch: 12 }, { wch: 14 }, { wch: 24 }, { wch: 20 }, { wch: 14 }, { wch: 36 }, { wch: 12 }, { wch: 24 }];
+                wsWhOut['!cols'] = [{ wch: 12 }, { wch: 14 }, { wch: 24 }, { wch: 20 }, { wch: 14 }, { wch: 36 }, { wch: 12 }, { wch: 20 }, { wch: 18 }, { wch: 18 }, { wch: 24 }];
                 XLSX.utils.book_append_sheet(wb, wsWhOut, 'Warehouse Challans');
 
                 XLSX.writeFile(wb, `Godown_Data_${stampDate()}.xlsx`);
