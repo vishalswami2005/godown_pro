@@ -812,7 +812,15 @@ main > section:not(.hidden) { animation: gpView 0.22s cubic-bezier(0.16, 1, 0.3,
 .wh-print-sheet th, .wh-print-sheet td { border: 1px solid #374151; padding: 7px 9px; text-align: left; color: #111827; word-break: break-word; overflow-wrap: anywhere; }
 .wh-print-sheet th { background: #f1f5f9; font-weight: 700; }
 .wh-print-sheet th.num, .wh-print-sheet td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.wh-print-sheet .wh-sheet-charges-wrap { display: flex; justify-content: flex-end; margin-top: 16px; }
+.wh-print-sheet table.wh-sheet-charges { width: 340px; max-width: 100%; border-collapse: collapse; font-size: 13.5px; table-layout: auto; }
+.wh-print-sheet table.wh-sheet-charges th { background: #f1f5f9; font-weight: 700; text-align: left; }
+.wh-print-sheet table.wh-sheet-charges td { white-space: nowrap; }
+.wh-print-sheet tr.wh-charge-total td { background: #eff6ff; font-weight: 700; border-top: 2px solid #2563eb; }
+.wh-print-sheet table.wh-sheet-summary-table { font-size: 12px; }
+.wh-print-sheet table.wh-sheet-summary-table th, .wh-print-sheet table.wh-sheet-summary-table td { padding: 6px 7px; }
 .wh-print-sheet .wh-sheet-sign { display: flex; justify-content: space-between; margin-top: 64px; padding-top: 8px; font-weight: 600; }
+.wh-charges-live { min-height: 38px; }
 
 nav[aria-label="Mobile navigation"] .mnav-btn { min-width: 0; padding-left: 2px; padding-right: 2px; }
 nav[aria-label="Mobile navigation"] .mnav-btn span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
